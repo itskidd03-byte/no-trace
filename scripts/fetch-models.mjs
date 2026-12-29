@@ -30,15 +30,25 @@ async function fetchOne(rel, [src, bytes, hash]) {
   if (isGood(dest, bytes, hash)) return 'cached';
   const folder = rel.split('/')[0];
   const url = MANIFEST.sources[folder] + src;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length !== bytes || sha256(buf) !== hash) {
-    throw new Error(`checksum mismatch for ${url} (got ${buf.length} bytes)`);
+  // The raw GitHub host drops a connection now and then under parallel load: try each file up to 3 times.
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length !== bytes || sha256(buf) !== hash) {
+        throw new Error(`checksum mismatch for ${url} (got ${buf.length} bytes)`);
+      }
+      mkdirSync(dirname(dest), { recursive: true });
+      writeFileSync(dest, buf);
+      return 'downloaded';
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 400 * attempt));
+    }
   }
-  mkdirSync(dirname(dest), { recursive: true });
-  writeFileSync(dest, buf);
-  return 'downloaded';
+  throw lastErr;
 }
 
 let downloaded = 0;
