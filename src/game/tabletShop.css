@@ -1,0 +1,38 @@
+/* Shuttered Commissary screen on the wall tablet: search/cheat bar, pre-order cart, goods to order. */
+.tshop { gap: 8px; }
+.tshop-search { display: flex; flex-direction: column; gap: 6px; }
+.tshop-search input { width: 100%; padding: 10px 12px; border: 1px solid rgba(140, 175, 210, 0.3); border-radius: 8px; background: rgba(6, 12, 20, 0.55); color: #e9eef5; font-size: 13px; outline: none; }
+.tshop-search input:focus { border-color: #7fb4e6; }
+.tshop-note { min-height: 16px; font-size: 11.5px; line-height: 1.45; color: #ffd27a; }
+.tshop-cart { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid rgba(239, 177, 74, 0.35); border-radius: 10px; background: rgba(36, 28, 14, 0.5); }
+.tshop-cart-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tshop-cart-h b { font-family: var(--font-display); font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffd27a; }
+.tshop-cart-h span { font-size: 12px; font-weight: 700; color: #f1f5fa; }
+.tshop-empty { font-size: 11.5px; line-height: 1.5; color: #9db2c8; }
+.tshop-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #dbe7f3; }
+.tshop-lname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tshop-qty { display: inline-flex; align-items: center; gap: 4px; }
+.tshop-qty b { min-width: 16px; text-align: center; }
+.tshop-lp { min-width: 36px; text-align: right; color: #ffd27a; font-weight: 600; }
+.tshop-mini { padding: 2px 7px; font-size: 12px; line-height: 1.2; border-radius: 6px; }
+.tshop-cart-hint { font-size: 10.5px; line-height: 1.45; color: #c8b58e; }
+.tshop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.tshop-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid rgba(140, 175, 210, 0.16); border-radius: 8px; background: rgba(10, 20, 32, 0.55); }
+.tshop-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tshop-info b { font-size: 12px; color: #f1f5fa; }
+.tshop-info small { font-size: 10px; line-height: 1.35; color: #93aac2; }
+.tshop-on { color: #ffd27a; font-weight: 600; }
+.tshop-item .tab-btn { flex: 0 0 auto; padding: 5px 9px; font-size: 10.5px; }
+.tshop-empty-row { grid-column: 1 / -1; padding: 8px 2px; font-size: 11.5px; color: #93aac2; }
+.tshop-box { width: min(560px, 100%); margin: 2px auto 0; padding: 12px 14px; border: 1px solid rgba(140, 175, 210, 0.18); border-radius: 12px; background: rgba(10, 20, 32, 0.6); color: #b9cbdd; font-size: 12px; line-height: 1.6; }
+.tshop-box b { display: block; margin-bottom: 4px; color: #f1f5fa; font-family: var(--font-display); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; }
+.tshop-box p { margin: 0; }
+@media (max-width: 760px), (max-height: 460px) {
+  .tshop { gap: 6px; }
+  .tshop-search input { padding: 7px 10px; font-size: 12px; }
+  .tshop-cart { padding: 7px 9px; gap: 4px; }
+  .tshop-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; }
+  .tshop-item { padding: 5px 7px; gap: 6px; }
+  .tshop-item .tab-btn { padding: 4px 7px; font-size: 10px; }
+  .tshop-box { padding: 8px 10px; font-size: 11px; }
+}
