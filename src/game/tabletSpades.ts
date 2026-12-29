@@ -1,5 +1,8 @@
 // Wall tablet card game: Spades. You and North play against West and East. First team to 500 wins.
+// The game in progress is kept in localStorage (tabletSave.ts), so it resumes after closing the
+// tablet or reloading the page.
 import { face, shuffled } from './tabletCards';
+import { loadGame, saveGame } from './tabletSave';
 
 const suitOf = (c: number): number => Math.floor(c / 13);
 const rankOf = (c: number): number => c % 13;
@@ -22,6 +25,20 @@ function newHand(g: Sp): void {
   g.bids = [-1, -1, -1, -1]; g.tricks = [0, 0, 0, 0]; g.trick = []; g.broken = false;
   g.phase = 'bid'; g.bidCount = 0; g.handOver = false; g.turn = (g.dealer + 1) % 4;
   g.msg = 'Bids start with ' + NAMES[g.turn] + '. Spades are always trump.';
+}
+
+/** Read the stored game, or null when there is none or it is damaged. */
+function restoreSp(): Sp | null {
+  const g = loadGame<Sp>('spades'); if (!g || typeof g !== 'object') return null;
+  const nums = (a: unknown): a is number[] => Array.isArray(a) && a.every((x) => typeof x === 'number');
+  const okHands = Array.isArray(g.hands) && g.hands.length === 4 && g.hands.every((h) => nums(h) && h.every((c) => c >= 0 && c < 52));
+  const okTrick = Array.isArray(g.trick) && g.trick.every((t) => t && typeof t.p === 'number' && typeof t.c === 'number');
+  const okScores = nums(g.scores) && g.scores.length === 2 && nums(g.bags) && g.bags.length === 2 && nums(g.tricks) && g.tricks.length === 4;
+  if (!okHands || !okTrick || !okScores || !nums(g.bids) || g.bids.length !== 4) return null;
+  if (g.phase !== 'bid' && g.phase !== 'play' && g.phase !== 'done') return null;
+  if (typeof g.turn !== 'number' || g.turn < 0 || g.turn > 3 || typeof g.dealer !== 'number' || g.dealer < 0 || g.dealer > 3) return null;
+  if (g.phase !== 'done') { const all = g.hands.flat(); if (new Set(all).size !== all.length) return null; }
+  return { hands: g.hands, bids: g.bids, tricks: g.tricks, scores: g.scores, bags: g.bags, phase: g.phase, turn: g.turn, dealer: g.dealer, bidCount: typeof g.bidCount === 'number' ? g.bidCount : 4, trick: g.trick, broken: !!g.broken, msg: typeof g.msg === 'string' ? g.msg : '', handOver: !!g.handOver };
 }
 
 /** A simple hand estimate for the computer players: spades, aces and face cards. */
@@ -101,12 +118,14 @@ function endHand(g: Sp): void {
 /** Spades on the tablet. `onBack` returns to the tablet home screen. */
 export function mountSpades(el: HTMLElement, onBack: () => void): void {
   let alive = true;
-  let g = newGame();
-  newHand(g);
+  const saved = restoreSp();
+  let g = saved ?? newGame();
+  if (!saved) newHand(g);
   const timer = { id: 0 };
 
   const render = (): void => {
     if (!alive) return;
+    saveGame('spades', g);
     const myTurn = g.phase === 'play' && !g.handOver && g.turn === 0;
     const ok = myTurn ? legal(g, 0) : [];
     const slot = (p: number): string => {
