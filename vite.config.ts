@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-// Two small wrapper modules add the CC0 GLB models (cars, interior props) to the big code-built files
-// without editing them: './vehicleModel' resolves to vehicleModelGlb.ts and './interiors' to
-// interiorsProps.ts. Each wrapper imports the original file by another path and falls back to it.
+// Small wrapper modules add CC0 GLB models (cars, interior props) and the cell wall tablet to the big
+// code-built files without editing them: './vehicleModel' resolves to vehicleModelGlb.ts, './interiors'
+// to interiorsProps.ts and './prison' to prisonTablet.ts. Each wrapper imports the original file by
+// another path, so there is no loop.
 const src = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
@@ -14,6 +15,7 @@ export default defineConfig({
     alias: [
       { find: /^\.\/vehicleModel$/, replacement: src('./src/game/vehicleModelGlb.ts') },
       { find: /^\.\/interiors$/, replacement: src('./src/game/interiorsProps.ts') },
+      { find: /^\.\/prison$/, replacement: src('./src/game/prisonTablet.ts') },
     ],
   },
 });
