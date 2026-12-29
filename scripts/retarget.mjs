@@ -1,8 +1,8 @@
 // Retarget the CC0 KinemIQ / Quaternius animation clips onto the NO TRACE character skeleton.
 //
 // Input:  the KinemIQ free CC0 GLB pack (see public/anim/CREDITS.md), unzipped next to the script (--src <dir>).
-// Output: public/anim/pack<N>.txt chunks: one header line of JSON, then base64 of int16 little-endian samples.
-//         Per frame: Quadril position delta (3 x 0.1 mm) + 19 bones x quaternion (x,y,z,w scaled by 32767).
+// Output: public/anim/v<N>/pack<I>.txt chunks: one header line of JSON, then base64 of binary samples (little endian).
+//         Per frame: Quadril position delta (3 x int16, 0.1 mm) + 19 bones x quaternion (4 x int8, value / 127).
 // Run:    node scripts/retarget.mjs --src /tmp/kinemiq --char public/models/characters-opt/rally_driver_man_01.glb
 import * as THREE from 'three';
 import fs from 'fs';
@@ -12,9 +12,9 @@ const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const SRC = arg('--src', '/tmp/kinemiq');
 const CHAR = arg('--char', 'public/models/characters-opt/rally_driver_man_01.glb');
-const OUT = arg('--out', 'public/anim/v4');
-const CHUNK = +(arg('--chunk', '18000')); // max raw bytes per file (about 24 KB of base64)
-const FPS = 30;
+const OUT = arg('--out', 'public/anim/v5');
+const CHUNK = +(arg('--chunk', '4000')); // max raw bytes per file (about 5.4 KB of base64)
+const FPS = 20;
 
 // Game bone -> source bone (KinemIQ / Quaternius Universal skeleton). "dir" is the child used for the aim direction.
 const MAP = [
@@ -348,7 +348,7 @@ const SYNTH = [
   // Knee: pull the target down while driving the right knee up.
   procClip('knee', 0.6, false, (p) => { const k = env(p, [0, 0, 0.3, 0.25, 0.5, 1, 0.72, 0.85, 1, 0]); const pull = env(p, [0, 0, 0.3, 1, 0.6, 0.8, 1, 0]); return { hip: [0, 0.03 * k, 0.05 * k], rot: { Quadril: [-0.08 * k, 0, 0], Peito: [0.16 * k, -0.1 * k, 0], Coxa_D: [-1.35 * k, 0, 0], Canela_D: [-1.25 * k, 0, 0], Braco_E: [-0.55 * pull, -0.35 * pull, 0], Antebraco_E: [-0.6 * pull, 0, 0], Braco_D: [-0.5 * pull, 0.35 * pull, 0], Antebraco_D: [-0.6 * pull, 0, 0] } }; }),
   // Elbow: close in and drive the right elbow across.
-  procClip('elbow', 0.52, false, (p) => { const e = env(p, [0, 0, 0.26, -0.35, 0.48, 1, 0.7, 0.85, 1, 0]); return { hip: [0, -0.03, 0.06 * e], rot: { Quadril: [0, -0.35 * e, 0], Peito: [0.1 * Math.abs(e), -0.6 * e, 0], Ombro_D: [0, -0.3 * e, 0], Braco_D: [-0.85 * Math.abs(e) + 0.3, -0.55, 0.3], Antebraco_D: [-1.7 * env(p, [0, 0.3, 0.26, 0.6, 0.48, 1, 1, 0.4]), 0, 0], Braco_E: [0.3, 0.2 * e, 0] } }; }),
+  procClip('elbow', 0.52, false, (p) => { const e = env(p, [0, 0, 0.26, -0.35, 0.48, 1, 0.7, 0.85, 1, 0]); return { hip: [0, -0.03, 0.06 * e], rot: { Quadril: [0, -0.35 * e, 0], Peito: [0.1 * Math.abs(e), -0.6 * e, 0], Ombro_D: [0, -0.3 * e, 0], Braco_D: [-0.85 * Math.abs(e) + 0.3, -0.55, 0.3], Antebraco_D: [-1.7 * env(p, [0, 0.3, 0.26, 0.6, 0.48, 1, 0.7, 0.4, 1, 0]), 0, 0], Braco_E: [0.3, 0.2 * e, 0] } }; }),
   // Shove: both palms out, body weight behind them.
   procClip('shove', 0.56, false, (p) => { const e = env(p, [0, 0, 0.3, -0.25, 0.5, 1, 0.72, 0.9, 1, 0]); return { hip: [0, -0.04 * Math.max(0, e), 0.12 * Math.max(0, e)], rot: { Peito: [0.3 * e, 0, 0], Braco_E: [-1.25 * e, -0.25, -0.1], Braco_D: [-1.25 * e, 0.25, 0.1], Antebraco_E: [-0.5 * Math.max(0, e), 0, 0], Antebraco_D: [-0.5 * Math.max(0, e), 0, 0], Cabeca: [0.15 * e, 0, 0] } }; }),
   // Headbutt: lean back a little, then snap the head forward.
@@ -364,15 +364,17 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const f of fs.readdirSync(OUT)) if (/^pack\d+\.txt$/.test(f)) fs.unlinkSync(path.join(OUT, f));
 const chunks = []; let cur = { meta: [], arrs: [], bytes: 0 };
 const allMeta = [];
-const W_PER_FRAME = 3 + BONES.length * 4;
+const FRAME_B = 6 + BONES.length * 4; // int16 hips delta + int8 quaternion per bone
 const ALL = [...CLIPS.map((c) => ({ kind: 'src', clip: c })), ...SYNTH.map((c) => ({ kind: 'proc', clip: c }))];
 for (const { kind, clip } of ALL) {
   const r = kind === 'src' ? retargetClip(clip) : clip;
-  const arr = new Int16Array(r.frames * W_PER_FRAME);
-  let o = 0;
-  for (const fr of r.out) {
-    arr[o++] = Math.round(fr.pos[0] * 10000); arr[o++] = Math.round(fr.pos[1] * 10000); arr[o++] = Math.round(fr.pos[2] * 10000);
-    for (const q of fr.quats) { for (let c = 0; c < 4; c++) arr[o++] = Math.round(q[c] * 32767); }
+  const arr = new ArrayBuffer(r.frames * FRAME_B);
+  const i16 = new Int16Array(arr), i8 = new Int8Array(arr);
+  for (let f = 0; f < r.frames; f++) {
+    const fr = r.out[f];
+    const p16 = (f * FRAME_B) >> 1; // hips delta sits at the start of each frame
+    i16[p16] = Math.round(fr.pos[0] * 10000); i16[p16 + 1] = Math.round(fr.pos[1] * 10000); i16[p16 + 2] = Math.round(fr.pos[2] * 10000);
+    for (let b = 0; b < BONES.length; b++) { const q = fr.quats[b]; const qo = f * FRAME_B + 6 + b * 4; for (let c = 0; c < 4; c++) i8[qo + c] = Math.round(q[c] * 127); }
   }
   const meta = { name: r.name, frames: r.frames, dur: +r.dur.toFixed(3), loop: r.loop };
   allMeta.push(meta);
@@ -385,8 +387,11 @@ if (cur.meta.length) chunks.push(cur);
 chunks.forEach((c, i) => {
   const header = JSON.stringify({ v: 1, fps: FPS, bones: BONES, clips: c.meta });
   const all = new Uint8Array(c.bytes); let o = 0;
-  for (const a of c.arrs) { all.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength; }
-  fs.writeFileSync(path.join(OUT, `pack${i}.txt`), header + '\n' + Buffer.from(all.buffer).toString('base64') + '\n');
+  for (const a of c.arrs) { all.set(new Uint8Array(a), o); o += a.byteLength; }
+  // Base64 in wrapped lines (the loader strips the line breaks).
+  const b64 = Buffer.from(all.buffer).toString('base64');
+  const lines = []; for (let k = 0; k < b64.length; k += 1500) lines.push(b64.slice(k, k + 1500));
+  fs.writeFileSync(path.join(OUT, `pack${i}.txt`), header + '\n' + lines.join('\n') + '\n');
   console.log('wrote', path.join(OUT, `pack${i}.txt`), fs.statSync(path.join(OUT, `pack${i}.txt`)).size, 'bytes', c.meta.map((m) => m.name).join(','));
 });
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ v: 1, fps: FPS, chunks: chunks.length, clips: allMeta }));
