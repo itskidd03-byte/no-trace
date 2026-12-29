@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import './style.css';
 import { Game } from './game/game';
 import { preloadGlbModels } from './game/glbModels';
+import { initPwa, mountInstallButton } from './game/pwa';
 
 function hideBootScreen(): void {
   const boot = document.getElementById('boot-screen');
@@ -37,6 +38,7 @@ async function boot(): Promise<void> {
     await preloadGlbModels();
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
+    mountInstallButton();
     hideBootScreen();
   } catch (err: any) {
     console.error(err);
@@ -44,5 +46,6 @@ async function boot(): Promise<void> {
   }
 }
 
+initPwa();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
