@@ -108,7 +108,7 @@ export class Engine {
     this.renderer = new THREE.WebGLRenderer({ antialias: settings.quality !== 'low', powerPreference: 'high-performance', alpha: false, stencil: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.id = 'game-canvas';
@@ -356,7 +356,7 @@ export class Engine {
         const pmrem = new THREE.PMREMGenerator(this.renderer);
         this.envRT = pmrem.fromScene(this.envScene, 0.05);
         this.scene.environment = this.envRT.texture;
-        this.scene.environmentIntensity = 0.42;
+        this.scene.environmentIntensity = 0.55;
         pmrem.dispose();
       }
     } else {
@@ -549,7 +549,7 @@ export class Engine {
       const wetT = weather === 'storm' ? 1 : weather === 'rain' ? 0.88 : snow ? 0.3 : weather === 'cloudy' ? 0.25 : 0;
       for (const m of this.roadMats) { m.roughness = 0.88 - 0.6 * wetT; m.metalness = 0.04 + 0.34 * wetT; }
       // Reflections get a little stronger when the ground is wet (environment maps only exist on high quality)
-      if (this.scene.environment) this.scene.environmentIntensity = 0.42 + wetT * (phase === 'night' ? 0.34 : 0.18);
+      if (this.scene.environment) this.scene.environmentIntensity = 0.55 + wetT * (phase === 'night' ? 0.34 : 0.18);
       if (this.puddleMat) {
         const target = weather === 'storm' || weather === 'rain' ? (phase === 'night' ? 0.8 : 0.56) : snow ? 0.2 : 0;
         this.puddleMat.opacity += (target - this.puddleMat.opacity) * 0.4;
@@ -669,14 +669,14 @@ export class Engine {
       if (this.lightningFlash > 0) {
         this.lightningFlash -= dt;
         const flash = Math.max(0, this.lightningFlash) * 6;
-        this.renderer.toneMappingExposure = 1.05 + flash * 0.8;
+        this.renderer.toneMappingExposure = 1.08 + flash * 0.8;
         // The whole street lights up for a moment: sky light, ambient, sun/moon and the fixed lamps.
         this.hemi.intensity = this.hemiBase + flash * 0.8;
         this.ambient.intensity = this.ambientBase + flash * 0.9;
         this.sun.intensity = this.sunBase + flash * 1.6;
         this.lampScale = lampScale * (1 + flash * 0.8);
         this.updateLights();
-      } else { this.renderer.toneMappingExposure = 1.05; this.hemi.intensity = this.hemiBase; this.ambient.intensity = this.ambientBase; this.sun.intensity = this.sunBase; }
+      } else { this.renderer.toneMappingExposure = 1.08; this.hemi.intensity = this.hemiBase; this.ambient.intensity = this.ambientBase; this.sun.intensity = this.sunBase; }
     }
     // Light film-grain jitter on the finishing layer
     if (this.fxGrain && this.mode === 'world') {
