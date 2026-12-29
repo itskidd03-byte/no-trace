@@ -19,7 +19,7 @@ function finish(key: string, canvas: HTMLCanvasElement, opts: { repeat?: boolean
   if (opts.repeat !== false) {
     tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
   }
-  tex.anisotropy = opts.aniso ?? 4;
+  tex.anisotropy = opts.aniso ?? 8;
   tex.needsUpdate = true;
   cache.set(key, tex);
   return tex;
