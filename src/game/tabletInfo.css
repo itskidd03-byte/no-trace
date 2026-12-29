@@ -1,0 +1,52 @@
+/* Wall tablet info apps: Mail, Trust account (ledger) and Schedule. */
+.info-hint { font-size: 11.5px; line-height: 1.5; color: #8aa3bb; }
+.info-empty { padding: 10px 12px; border: 1px dashed rgba(140, 175, 210, 0.25); border-radius: 8px; font-size: 12px; color: #93aac2; }
+.info-h { margin: 0 0 8px; font-family: var(--font-display); font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: #cfe0f0; }
+.info-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid rgba(140, 175, 210, 0.12); font-size: 12.5px; color: #b9cbdd; }
+.info-row b { color: #f1f5fa; font-variant-numeric: tabular-nums; }
+
+/* ── Mail ─────────────────────────────────────────────── */
+.mail-list { display: flex; flex-direction: column; gap: 6px; width: min(720px, 100%); margin: 0 auto; }
+.mail-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "from day" "sbj sbj"; gap: 2px 10px; width: 100%; padding: 9px 12px; text-align: left; border: 1px solid rgba(140, 175, 210, 0.2); border-radius: 10px; background: rgba(14, 26, 40, 0.72); color: #dbe7f3; }
+.mail-item:hover { border-color: #7fb4e6; background: rgba(28, 48, 72, 0.86); }
+.mail-item.unread { border-color: rgba(239, 177, 74, 0.5); background: rgba(34, 42, 46, 0.8); }
+.mail-from { grid-area: from; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #8fb0cf; }
+.mail-item.unread .mail-from { color: #ffd27a; }
+.mail-sbj { grid-area: sbj; font-size: 13.5px; font-weight: 600; color: #f1f5fa; }
+.mail-day { grid-area: day; font-size: 10.5px; color: #8299b0; white-space: nowrap; }
+.mail-new { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 999px; background: #efb14a; color: #14100a; font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; }
+.mail-read { width: min(680px, 100%); margin: 0 auto; padding: 16px 18px; border: 1px solid rgba(140, 175, 210, 0.18); border-radius: 12px; background: rgba(10, 20, 32, 0.6); }
+.mail-kicker { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8fb0cf; }
+.mail-subj { margin: 6px 0 10px; font-family: var(--font-display); font-size: 24px; line-height: 1.1; letter-spacing: 0.04em; text-transform: uppercase; color: #f1f5fa; }
+.mail-read p { margin: 0 0 10px; font-size: 13px; line-height: 1.65; color: #c0d1e1; }
+
+/* ── Trust account ────────────────────────────────────── */
+.led-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-content: start; width: min(820px, 100%); margin: 0 auto; }
+.led-card { padding: 12px 14px; border: 1px solid rgba(140, 175, 210, 0.18); border-radius: 12px; background: rgba(10, 20, 32, 0.6); }
+.led-wide { grid-column: 1 / -1; }
+.led-money { color: #ffd489 !important; font-size: 17px; }
+.led-goods, .led-log { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.led-goods li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: #b9cbdd; }
+.led-goods em { font-style: normal; font-size: 10.5px; color: #8fb0cf; white-space: nowrap; }
+.led-log li { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; border-bottom: 1px solid rgba(140, 175, 210, 0.1); }
+.led-when { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #7f9ab5; }
+.led-what { font-size: 12.5px; line-height: 1.45; color: #c8d8e8; }
+
+/* ── Schedule ─────────────────────────────────────────── */
+.sch-wrap { display: flex; flex-direction: column; gap: 6px; width: min(760px, 100%); margin: 0 auto; }
+.sch-row { display: grid; grid-template-columns: 110px 190px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 12px; border: 1px solid rgba(140, 175, 210, 0.16); border-radius: 10px; background: rgba(10, 20, 32, 0.6); }
+.sch-k { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #8fb0cf; }
+.sch-v { font-family: var(--font-display); font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; color: #f1f5fa; }
+.sch-v.on { color: #8fe3b0; }
+.sch-v.off { color: #ffb27a; }
+.sch-v.busy { color: #ffd27a; }
+.sch-d { font-size: 12px; line-height: 1.45; color: #9db2c8; }
+
+@media (max-width: 640px), (max-height: 460px) {
+  .led-wrap { grid-template-columns: minmax(0, 1fr); }
+  .sch-row { grid-template-columns: 92px 150px minmax(0, 1fr); gap: 6px; padding: 6px 9px; }
+  .sch-v { font-size: 13px; }
+  .sch-d { font-size: 11px; }
+  .mail-read { padding: 12px; }
+  .mail-subj { font-size: 19px; }
+}
