@@ -1,24 +1,63 @@
-# NO TRACE
+# NO TRACE — A LIFE BUILT ON A LIE
 
-**A life built on a lie.** Prison escape and open-world life simulation, playable in the browser.
+An open-world low-poly 3D prison escape and life simulator built with Three.js, TypeScript and Vite.
 
-Play: https://itskidd03-byte.github.io/no-trace/
+**Play in the browser:** https://itskidd03-byte.github.io/no-trace/ — works on desktop and on touch devices, in portrait or landscape.
 
-## The game
+You wake up as an inmate in Blackridge State Penitentiary serving life without parole, with nothing but a jumpsuit and an intake record. There is no release date, no parole and no early release: the only way out is an escape. There are no mission markers, no tutorials, no suggested escape routes, and no predefined identity. You watch the prison, experiment, take risks, and live with what happens. If you get out, the city of Alder is yours to figure out: work, a place to live, a name to give people, a business to run, people to know — or the other kind of life.
 
-- You start in **Blackridge State Penitentiary** with a life sentence. The city is closed to you until you escape.
-- Escape routes, guards, contraband, disguise and stealth.
-- Alder City opens when you get out: jobs, businesses, housing, vehicles, crime, police and a wanted system.
-- Built with Three.js, TypeScript and Vite. No plugins, no backend needed to play.
+## Run it
 
-## Mobile
+```bash
+npm ci
+npm run dev      # http://localhost:3000
+npm run build    # typecheck + production bundle in dist/
+npm run preview  # serve the production build on port 3000
+```
 
-- Touch controls: joystick, look area and action buttons appear on touch devices.
-- Play in **portrait** or **landscape**: pick one on the title screen or in Settings. If the device is held the other way round, the game asks you to turn it.
+Android-first and desktop-compatible: WASD / arrows + mouse (pointer lock) or on-screen joystick and drag-to-look on touch devices.
 
-## This repository
+| Key | Action |
+| --- | --- |
+| E | Interact / talk / use |
+| F | Enter or exit vehicle |
+| C | Crouch |
+| I | Inventory |
+| J | Identity |
+| K | Bank, assets, records, journal |
+| M | Map |
+| Esc | Pause / settings / save |
 
-This repository holds the published site (a static build of `dist/`).
+## Optional cloud sync (Supabase)
 
-- `.github/workflows/publish.yml` downloads the built site archive, unpacks it into the repository root and commits it. GitHub Pages then serves the root of `main`.
-- To publish a new build, put the new zip at a direct link and change `SITE_ARCHIVE_URL` in the workflow (or run the workflow from the Actions tab).
+Local saves (auto + 3 slots) always work offline. To sync slots to the cloud, create a Supabase project, run `supabase/schema.sql` in the SQL editor, and set these in `.env` (or your host's environment settings):
+
+```
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+Saves are stored under a player-chosen sync phrase. Anyone who knows the phrase can read those slots; do not use a valuable password.
+
+## Project layout
+
+- `src/main.ts` — entry point (fonts, styles, boots the game).
+- `src/style.css` — all UI styling.
+- `src/game/ui.ts` — DOM UI: title screen, character creator, HUD, touch controls, dialogue, shops, business computer, map, saves.
+- `src/game/orientation.ts` — portrait / landscape play choice for touch devices.
+- `src/game/glbModels.ts` — loads the CC0 GLB model packs and falls back to procedural models.
+- `src/game/game.ts` — main controller: worlds, player, NPCs, vehicles, time, simulation wiring.
+- `src/game/prison.ts`, `city.ts`, `interiors.ts` — procedural 3D world builders.
+- `src/game/engine.ts` — renderer, camera, lighting, weather, sky, post look, input.
+- `src/game/humanoid.ts`, `vehicleModel.ts`, `worldkit.ts`, `textures.ts` — characters, vehicles, shared geometry/collision/nav, procedural textures.
+- `src/game/data.ts`, `types.ts`, `state.ts`, `systems.ts`, `cloud.ts` — content, data model, save/load, economy/business/crime simulation, Supabase sync.
+- `public/models/` — CC0 GLB model packs (credits in `public/models/CREDITS.md`).
+- `supabase/schema.sql` — optional cloud-save table.
+
+## Build and publish
+
+The GitHub Actions workflow `.github/workflows/deploy.yml` runs on every push to `main` that changes the game (and can be started by hand from the Actions tab): it installs the pinned dependencies with `npm ci`, builds the game with `npm run build` and publishes `dist/` to GitHub Pages. GitHub Pages uses the "GitHub Actions" source. Everything the build needs is in this repository — no outside files or links.
+
+## Notes
+
+All crime, identity and law-enforcement content is fictional and abstracted to game systems (meters, records, dialogue, consequences). Nothing is a guide to real-world wrongdoing, documents or evasion. World geometry, characters, vehicles and textures are generated in code; the CC0 model packs in `public/models/` (listed in `public/models/CREDITS.md`) are optional extras, and the game falls back to procedural versions when they are missing.
