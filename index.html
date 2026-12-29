@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07090c" />
+    <meta name="description" content="NO TRACE — an open-world prison escape and life simulation. A life built on a lie." />
+    <title>NO TRACE — A Life Built on a Lie</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #07090c; }
+      #boot-screen {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        padding: 24px; box-sizing: border-box; background: #07090c; color: #e9e6dd; text-align: center;
+        font-family: "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+        opacity: 1; transition: opacity 0.45s ease;
+      }
+      #boot-screen.done { opacity: 0; pointer-events: none; }
+      #boot-screen .boot-title { margin: 0; font-size: clamp(56px, 15vw, 132px); font-weight: 700; line-height: 0.9; letter-spacing: 0.02em; text-transform: uppercase; }
+      #boot-screen .boot-title span { color: #efb14a; }
+      #boot-screen .boot-tag { margin: 0; font-size: clamp(11px, 2.6vw, 15px); letter-spacing: 0.32em; text-transform: uppercase; color: #a9a69d; }
+      #boot-screen .boot-bar { width: min(220px, 52vw); height: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+      #boot-screen .boot-bar i { display: block; width: 40%; height: 100%; background: #efb14a; animation: bootSlide 1.1s ease-in-out infinite; }
+      #boot-screen .boot-msg { margin: 0; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: #77756e; }
+      @keyframes bootSlide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { #boot-screen .boot-bar i { animation: none; width: 100%; opacity: 0.6; } }
+    </style>
+    <script type="module" crossorigin src="./assets/index-UI9weU3b.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C65_V8i6.css">
+  </head>
+  <body>
+    <div id="boot-screen" role="status" aria-live="polite">
+      <h1 class="boot-title">NO <span>TRACE</span></h1>
+      <p class="boot-tag">A Life Built on a Lie</p>
+      <div class="boot-bar"><i></i></div>
+      <p class="boot-msg">Building the world…</p>
+    </div>
+    <div id="rotate-screen" role="dialog" aria-live="polite" aria-hidden="true">
+      <div class="rotate-card">
+        <div class="rotate-icon" aria-hidden="true"></div>
+        <h2 id="rotate-title">Turn your device sideways</h2>
+        <p id="rotate-sub">NO TRACE is set to play in landscape.</p>
+        <button type="button" id="rotate-switch" class="rotate-btn">Play in portrait instead</button>
+      </div>
+    </div>
+    <div id="app">
+      <div id="game-container"></div>
+      <div id="vignette"></div>
+      <div id="ui-root"></div>
+    </div>
+  </body>
+</html>
