@@ -1,4 +1,6 @@
 // Wall tablet card games: shared card helpers and Klondike solitaire (draw three, unlimited redeals).
+// The unfinished deal is kept in localStorage (tabletSave.ts), so the game resumes after a reload.
+import { loadGame, saveGame } from './tabletSave';
 
 export const SUIT = ['♠', '♥', '♦', '♣'];
 export const RANK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -40,6 +42,18 @@ function deal(): Sol {
     tab.push(col);
   }
   return { stock: d.slice(k), waste: [], found: [[], [], [], []], tab, sel: null, moves: 0, won: false };
+}
+
+/** Read the stored deal, or null when there is none or it is damaged. */
+function restoreSol(): Sol | null {
+  const s = loadGame<Omit<Sol, 'sel'>>('solitaire'); if (!s || typeof s !== 'object') return null;
+  const cards = (a: unknown): a is number[] => Array.isArray(a) && a.every((x) => typeof x === 'number' && x >= 0 && x < 52);
+  if (!cards(s.stock) || !cards(s.waste) || !Array.isArray(s.found) || s.found.length !== 4 || !s.found.every(cards)) return null;
+  if (!Array.isArray(s.tab) || s.tab.length !== 7) return null;
+  for (const col of s.tab) { if (!Array.isArray(col) || !col.every((x) => x && typeof x.c === 'number' && x.c >= 0 && x.c < 52 && typeof x.up === 'boolean')) return null; }
+  const all = [...s.stock, ...s.waste, ...s.found.flat(), ...s.tab.flat().map((x) => x.c)];
+  if (all.length !== 52 || new Set(all).size !== 52) return null;
+  return { stock: s.stock, waste: s.waste, found: s.found, tab: s.tab, sel: null, moves: typeof s.moves === 'number' ? s.moves : 0, won: !!s.won };
 }
 
 function draw(s: Sol): void {
@@ -95,10 +109,11 @@ function toTab(s: Sol, sel: Slot, p: number): boolean {
 /** Klondike solitaire on the tablet. `onBack` returns to the tablet home screen. */
 export function mountSolitaire(el: HTMLElement, onBack: () => void): void {
   let alive = true;
-  let s = deal();
+  let s = restoreSol() ?? deal();
 
   const render = (): void => {
     if (!alive) return;
+    saveGame('solitaire', { stock: s.stock, waste: s.waste, found: s.found, tab: s.tab, moves: s.moves, won: s.won });
     const sel = s.sel;
     const key = (from: From, pile: number, idx: number): string => (sel && sel.from === from && sel.pile === pile && sel.idx === idx ? ' sel' : '');
     const w = s.waste; const wt = w.length - 1;
