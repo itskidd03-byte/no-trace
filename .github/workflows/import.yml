@@ -1,0 +1,68 @@
+name: Import source (one time)
+
+# Unpacks the complete game source into this repository and replaces the old built-site files and the
+# temporary publish workflow. After this run the repository is self-contained: deploy.yml builds and
+# publishes the site from the source in this repo.
+on:
+  push:
+    paths:
+      - '.github/workflows/import.yml'
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_ARCHIVE_URL: https://filebin.net/notracesrc565zyx/no-trace-source.zip
+
+jobs:
+  import:
+    if: github.event.head_commit.author.name != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the source archive
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"
+          case "$SOURCE_ARCHIVE_URL" in
+            *filebin.net*)
+              # filebin.net hands out a "verified" cookie on the first visit, then redirects to the file
+              curl -fsS -A "$UA" -c /tmp/jar -o /dev/null "$SOURCE_ARCHIVE_URL"
+              curl -fsSL -A "$UA" -b /tmp/jar -o /tmp/src.zip "$SOURCE_ARCHIVE_URL"
+              ;;
+            *)
+              curl -fsSL -A "$UA" -o /tmp/src.zip "$SOURCE_ARCHIVE_URL"
+              ;;
+          esac
+          unzip -tq /tmp/src.zip
+          echo "Downloaded $(wc -c < /tmp/src.zip) bytes"
+
+      - name: Unpack the source into the repository
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/src && mkdir -p /tmp/src && unzip -q /tmp/src.zip -d /tmp/src
+          test -f /tmp/src/src/main.ts && test -f /tmp/src/index.html && test -f /tmp/src/.github/workflows/deploy.yml
+          # replace the old built-site files and this workflow with the source tree
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          cp -a /tmp/src/. .
+          ls -la
+
+      - name: Commit the source
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add game source, build workflow and README"
+          # the branch can move while this job runs, so bring the commit up to date and retry the push
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "Source imported"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Push failed after 5 attempts" >&2
+          exit 1
