@@ -30,7 +30,7 @@ Android-first and desktop-compatible: WASD / arrows + mouse (pointer lock) or on
 
 ## Optional cloud sync (Supabase)
 
-Local saves (auto + 3 slots) always work offline. To sync slots to the cloud, create a Supabase project, run `supabase/schema.sql` in the SQL editor, and set these in `.env` (or your host's environment settings):
+Local saves (auto + 3 slots) always work offline. Cloud sync is on for the published site: the build workflow sets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public publishable key) and the `no_trace_saves` table comes from `supabase/schema.sql`. To run it locally, create a Supabase project, run `supabase/schema.sql` in the SQL editor, and set these in `.env`:
 
 ```
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -52,11 +52,12 @@ Saves are stored under a player-chosen sync phrase. Anyone who knows the phrase 
 - `src/game/humanoid.ts`, `vehicleModel.ts`, `worldkit.ts`, `textures.ts` — characters, vehicles, shared geometry/collision/nav, procedural textures.
 - `src/game/data.ts`, `types.ts`, `state.ts`, `systems.ts`, `cloud.ts` — content, data model, save/load, economy/business/crime simulation, Supabase sync.
 - `public/models/` — CC0 GLB model packs (credits in `public/models/CREDITS.md`).
-- `supabase/schema.sql` — optional cloud-save table.
+- `public/favicon.svg` — site icon.
+- `supabase/schema.sql` — cloud-save table and policies.
 
 ## Build and publish
 
-The GitHub Actions workflow `.github/workflows/deploy.yml` runs on every push to `main` that changes the game (and can be started by hand from the Actions tab): it installs the pinned dependencies with `npm ci`, builds the game with `npm run build` and publishes `dist/` to GitHub Pages. GitHub Pages uses the "GitHub Actions" source. Everything the build needs is in this repository — no outside files or links.
+The GitHub Actions workflow `.github/workflows/deploy.yml` runs on every push to `main` that changes the game (and can be started by hand from the Actions tab): it installs the pinned dependencies with `npm ci`, builds the game with `npm run build` and publishes `dist/` to GitHub Pages. GitHub Pages uses the "GitHub Actions" source. Everything the build needs is in this repository — no outside files or links. The build step gets the public Supabase settings (URL and publishable key) from the workflow's `env` block, which turns on cloud save sync for the site.
 
 ## Notes
 

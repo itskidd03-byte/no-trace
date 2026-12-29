@@ -44,6 +44,10 @@ jobs:
 
       - name: Build the game
         run: npm run build
+        env:
+          # Public Supabase settings for cloud save sync (the publishable key is safe to ship in the page).
+          VITE_SUPABASE_URL: https://glsatpxklmnnskfkvzsb.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_PWnO9hrU-wZDmUO2NFBUsA_W5PM7wuR
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
