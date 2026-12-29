@@ -5,13 +5,15 @@
 import { buildPrison as buildBasePrison, type PrisonBuildResult } from '../game/prison';
 import { addCellTablet } from './tablet3d';
 import { addPrisonDecor } from './prisonDecor';
-import { mergeTree } from './worldkit';
+import { addSign, mergeTree } from './worldkit';
 
 export type { PrisonBuildResult };
 
 export function buildPrison(cb: Parameters<typeof buildBasePrison>[0]): PrisonBuildResult {
   const res = buildBasePrison(cb);
   addPrisonDecor(res.prison.root, res.tunnel.root, res.prison.colliders);
+  // The original Visitation sign sits inside the new dark board, so the readable sign goes just in front of it.
+  addSign(res.prison.root, 'Visitation', -44.6, 3.0, -33.565, 2.6, 0.6, Math.PI, '#131518', '#cfc6b4');
   mergeTree(res.prison.root); mergeTree(res.tunnel.root);
   addCellTablet(res.prison);
   return res;
