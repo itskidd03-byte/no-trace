@@ -1,0 +1,128 @@
+/* Wall tablet in the player's cell: home screen, solitaire, spades and chess. */
+.tab-backdrop { padding: 14px; }
+.tab-shell {
+  width: min(920px, 100%); height: min(690px, calc(100vh - 28px)); display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px 12px; background: linear-gradient(180deg, #1a222d, #0c1118); border: 1px solid #35485f; border-radius: 16px;
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08); color: #e9eef5;
+}
+.tab-top { display: flex; align-items: center; gap: 12px; padding: 2px 4px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #9fb3c8; }
+.tab-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #cfdceb; }
+.tab-brand i { width: 8px; height: 8px; border-radius: 50%; background: #57d08a; box-shadow: 0 0 8px #57d08a; }
+.tab-clock { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tab-power { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #3a4d64; background: rgba(255, 255, 255, 0.05); color: #cfdceb; font-size: 17px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
+.tab-power:hover { border-color: #e26a5e; color: #ffb3aa; background: rgba(226, 106, 94, 0.14); }
+.tab-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; border-radius: 10px;
+  background: radial-gradient(120% 90% at 78% 8%, #17304d 0%, #0d1a2b 46%, #08111c 100%); border: 1px solid #223448;
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.55);
+}
+
+/* ── Home screen ─────────────────────────────────────── */
+.tab-home { min-height: 100%; display: flex; flex-direction: column; gap: 16px; padding: 22px 22px 14px; }
+.tab-kicker { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: #7fa2c4; }
+.tab-hello { margin-top: 6px; font-family: var(--font-display); font-size: clamp(28px, 4.4vw, 42px); line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: #f1f5fa; }
+.tab-note { margin-top: 8px; max-width: 560px; font-size: 12.5px; line-height: 1.55; color: #9db2c8; }
+.tab-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: auto; }
+.tab-app {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 8px 12px; border: 1px solid rgba(140, 175, 210, 0.22); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(40, 66, 96, 0.72), rgba(19, 32, 48, 0.86)); color: #e9eef5; text-align: center;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.tab-app:hover { transform: translateY(-2px); border-color: #7fb4e6; background: linear-gradient(180deg, rgba(52, 86, 124, 0.85), rgba(23, 40, 60, 0.92)); }
+.tab-app:active { transform: translateY(0); }
+.tab-ico { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(6, 12, 20, 0.55); border: 1px solid rgba(140, 175, 210, 0.25); color: #ffd489; }
+.tab-ico svg { width: 27px; height: 27px; }
+.tab-glyph { font-size: 29px; line-height: 1; }
+.tab-name { margin-top: 4px; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; }
+.tab-sub { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #8aa3bb; }
+.tab-foot { display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(140, 175, 210, 0.14); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #7089a2; }
+.tab-dot { width: 6px; height: 6px; border-radius: 50%; background: #57d08a; }
+.tab-sp { flex: 1; }
+
+/* ── Shared game frame ──────────────────────────────── */
+.tab-game { display: flex; flex-direction: column; min-height: 100%; padding: 12px 14px 14px; gap: 10px; }
+.tab-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tab-ttl { font-family: var(--font-display); font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: #f1f5fa; }
+.tab-meta { flex: 1 1 auto; text-align: center; font-size: 11.5px; color: #9db2c8; min-width: 110px; }
+.tab-btn { padding: 7px 12px; border: 1px solid rgba(140, 175, 210, 0.3); border-radius: 8px; background: rgba(20, 34, 52, 0.8); color: #dbe7f3; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.tab-btn:hover { border-color: #7fb4e6; color: #fff; background: rgba(40, 66, 96, 0.9); }
+.tab-btn.prim { background: #efb14a; border-color: #efb14a; color: #14100a; }
+.tab-btn.prim:hover { background: #ffd27a; border-color: #ffd27a; color: #14100a; }
+.tab-btn:disabled { opacity: 0.4; cursor: default; }
+.tab-banner { padding: 8px 12px; border-radius: 8px; background: rgba(87, 208, 138, 0.16); border: 1px solid rgba(87, 208, 138, 0.45); color: #c9f3d9; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+
+/* ── Playing cards ──────────────────────────────────── */
+.tab-body .pc { position: relative; display: flex; flex-direction: column; width: 100%; aspect-ratio: 5 / 7; border-radius: 5px; background: linear-gradient(180deg, #fbf8f0, #e9e3d4); border: 1px solid #b9b09d; color: #1b1b1d; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); overflow: hidden; user-select: none; }
+.tab-body .pc.red { color: #c0392b; }
+.tab-body .pc i { position: absolute; top: 3px; left: 4px; font-style: normal; font-weight: 700; font-size: 11px; line-height: 1; letter-spacing: 0; }
+.tab-body .pc b { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(15px, 3.2vw, 25px); font-weight: 400; line-height: 1; }
+.tab-body .pc.back { background: repeating-linear-gradient(45deg, #2a4a7c 0 4px, #1d355c 4px 8px); border-color: #0b1526; }
+.tab-body .pc.back i, .tab-body .pc.back b { display: none; }
+.tab-body .pc.ghost { background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(140, 175, 210, 0.28); box-shadow: none; }
+
+/* ── Solitaire ──────────────────────────────────────── */
+.sol-board { display: flex; flex-direction: column; gap: 12px; width: min(780px, 100%); margin: 0 auto; }
+.sol-top { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.sol-stock, .sol-found { display: contents; }
+.sol-pile { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 6px; color: #8aa3bb; font-size: 22px; }
+.sol-pile.empty { aspect-ratio: 5 / 7; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(140, 175, 210, 0.3); background: rgba(255, 255, 255, 0.03); }
+.sol-suit { font-size: clamp(14px, 3vw, 24px); color: rgba(140, 175, 210, 0.35); }
+.sol-tab { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.sol-col { display: flex; flex-direction: column; border-radius: 6px; background: rgba(255, 255, 255, 0.035); outline: 1px dashed rgba(140, 175, 210, 0.12); cursor: pointer; }
+.sol-col:empty { aspect-ratio: 5 / 7; }
+.sol-col > * + * { margin-top: -70%; }
+.sol-c { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; position: relative; border-radius: 6px; }
+.sol-c.sel .pc { outline: 2px solid #ffd27a; outline-offset: 1px; }
+.sol-pile .pc.sel { outline: 2px solid #ffd27a; outline-offset: 1px; }
+
+/* ── Spades ─────────────────────────────────────────── */
+.sp { gap: 6px; }
+.sp-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sp-team { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; border-radius: 10px; background: rgba(10, 20, 32, 0.6); border: 1px solid rgba(140, 175, 210, 0.18); font-size: 12px; color: #b9cbdd; }
+.sp-team b { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #8fb0cf; }
+.sp-team span { margin-left: auto; font-family: var(--font-display); font-size: 24px; color: #f1f5fa; }
+.sp-team small { font-size: 10px; color: #8299b0; }
+.sp-team.win { border-color: #57d08a; box-shadow: 0 0 0 1px rgba(87, 208, 138, 0.35); }
+.sp-msg { min-height: 18px; font-size: 12px; line-height: 1.4; color: #c8d8e8; text-align: center; }
+.sp-trick { align-self: center; display: grid; grid-template-columns: 54px 54px 54px; grid-template-areas: ". n ." "w c e" ". s ."; gap: 3px 6px; align-items: center; justify-items: center; }
+.sp-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 54px; }
+.sp-slot.n { grid-area: n; } .sp-slot.w { grid-area: w; } .sp-slot.e { grid-area: e; } .sp-slot.s { grid-area: s; }
+.sp-who { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #7f9ab5; }
+.sp-foot { position: sticky; bottom: -14px; margin: auto -14px -14px; padding: 6px 14px 10px; display: flex; flex-direction: column; flex: 0 0 auto; gap: 6px; background: linear-gradient(180deg, rgba(8, 17, 28, 0), rgba(8, 17, 28, 0.94) 22%); }
+.sp-hand { display: grid; grid-template-columns: repeat(13, minmax(34px, 58px)); justify-content: center; flex: 0 0 auto; gap: 4px; width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0 0; }
+.sp-card { padding: 0; border: 0; background: none; border-radius: 5px; transition: transform 0.1s; }
+.sp-card:hover:not(:disabled) { transform: translateY(-4px); }
+.sp-card.off { opacity: 0.36; cursor: default; }
+.sp-bids { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; }
+.sp-ask { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9db2c8; margin-right: 4px; }
+.sp-bid { padding: 5px 7px; min-width: 30px; }
+.sp-acts { display: flex; justify-content: center; gap: 8px; }
+
+/* ── Chess ──────────────────────────────────────────── */
+.ch-wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: center; flex: 1 1 auto; }
+.ch-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(430px, 100%, 62vh); aspect-ratio: 1; border: 3px solid #2c2118; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); flex: 0 0 auto; }
+.ch-sq { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: #eadfc8; color: #1c1a17; }
+.ch-sq.d { background: #a17c5c; }
+.ch-sq.last { box-shadow: inset 0 0 0 3px rgba(239, 177, 74, 0.5); }
+.ch-sq.sel { box-shadow: inset 0 0 0 3px #efb14a; }
+.ch-sq.to::after { content: ''; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(20, 30, 20, 0.38); }
+.ch-sq.to:has(.ch-p)::after { width: 82%; height: 82%; background: none; border: 4px solid rgba(200, 60, 40, 0.6); }
+.ch-p { font-size: clamp(20px, 5.6vh, 40px); line-height: 1; pointer-events: none; }
+.ch-p.w { color: #fffaf0; text-shadow: 0 0 1px #2a2118, 0 1px 0 #2a2118, 1px 0 0 #2a2118, 0 -1px 0 #2a2118, -1px 0 0 #2a2118; }
+.ch-p.b { color: #1b1a18; text-shadow: 0 0 1px rgba(255, 255, 255, 0.35); }
+.ch-side { flex: 1 1 190px; max-width: 280px; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: rgba(10, 20, 32, 0.55); border: 1px solid rgba(140, 175, 210, 0.18); }
+.ch-status { font-family: var(--font-display); font-size: 20px; line-height: 1.1; letter-spacing: 0.05em; text-transform: uppercase; color: #f1f5fa; }
+.ch-help { font-size: 11.5px; line-height: 1.55; color: #93aac2; }
+.ch-side .tab-btn { align-self: flex-start; }
+
+@media (max-width: 640px) {
+  .tab-backdrop { padding: 8px; }
+  .tab-shell { height: calc(100vh - 16px); border-radius: 12px; padding: 8px 8px 10px; }
+  .tab-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab-home { padding: 14px 12px 10px; gap: 10px; }
+  .tab-game { padding: 8px 8px 10px; }
+  .tab-meta { display: none; }
+  .sp-trick { grid-template-columns: 48px 48px 48px; }
+  .sp-slot { width: 48px; }
+  .sp-foot { bottom: -10px; margin: auto -8px -10px; padding: 6px 8px 8px; }
+}
