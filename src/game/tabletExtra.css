@@ -1,18 +1,36 @@
-/* Wall tablet extras: "in progress" tag, shuttered commissary screen with the cheat search bar, chess levels. */
+/* Wall tablet extras: "in progress" tags, home groups, game stakes bar, chess levels, warnings. */
 .tab-app { position: relative; }
 .tab-tag { position: absolute; top: 6px; right: 8px; padding: 2px 6px; border: 1px solid rgba(239, 177, 74, 0.4); border-radius: 999px; background: rgba(239, 177, 74, 0.14); color: #ffd27a; font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
-.tshop-search { display: flex; flex-direction: column; gap: 6px; }
-.tshop-search input { width: 100%; padding: 10px 12px; border: 1px solid rgba(140, 175, 210, 0.3); border-radius: 8px; background: rgba(6, 12, 20, 0.55); color: #e9eef5; font-size: 13px; outline: none; }
-.tshop-search input:focus { border-color: #7fb4e6; }
-.tshop-note { min-height: 16px; font-size: 11.5px; line-height: 1.45; color: #ffd27a; }
-.tshop-box { width: min(560px, 100%); margin: 6px auto 0; padding: 16px 18px; border: 1px solid rgba(140, 175, 210, 0.18); border-radius: 12px; background: rgba(10, 20, 32, 0.6); color: #b9cbdd; font-size: 12.5px; line-height: 1.6; }
-.tshop-box b { display: block; margin-bottom: 6px; color: #f1f5fa; font-family: var(--font-display); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; }
-.tshop-box p { margin: 0; }
+.tab-home .tab-apps { margin-top: 0; }
+.tab-sec { display: flex; flex-direction: column; gap: 8px; }
+.tab-sec.first { margin-top: auto; }
+.tab-sec-t { color: #8fa6bd; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.tab-apps.g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.tab-warn { padding: 8px 12px; border: 1px solid rgba(239, 177, 74, 0.45); border-radius: 8px; background: rgba(239, 177, 74, 0.1); color: #ffd27a; font-size: 11.5px; }
+.tab-reset { margin-left: auto; padding: 3px 8px; border: 1px solid rgba(140, 175, 210, 0.25); border-radius: 6px; background: transparent; color: #9db2c8; font-size: 10px; letter-spacing: 0.04em; cursor: pointer; }
+.tab-reset:hover { border-color: #efb14a; color: #ffd27a; }
+/* stakes and record bar shared by Chess, Spades, Draughts and Dice */
+.tm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; padding: 6px 10px; border: 1px solid rgba(140, 175, 210, 0.2); border-radius: 8px; background: rgba(10, 20, 32, 0.5); color: #b9cbdd; font-size: 11.5px; }
+.tm-who b { color: #f1f5fa; }
+.tm-dot { opacity: 0.5; }
+.tm-stake { color: #ffd27a; }
+.tm-rec { margin-left: auto; color: #9db2c8; font-variant-numeric: tabular-nums; }
+.tm-btn { padding: 4px 9px; font-size: 10.5px; }
+.tm-pick { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.tm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.tm-lbl { min-width: 62px; color: #8fa6bd; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+.tm-chip { padding: 4px 8px; border-radius: 999px; font-size: 10.5px; }
+.tm-chip.on, .tm-chip.on:hover { border-color: #efb14a; background: #efb14a; color: #14100a; }
+.tm-hint { color: #93aac2; font-size: 10.5px; line-height: 1.45; }
+/* chess difficulty */
 .ch-levels { display: flex; flex-wrap: wrap; gap: 6px; }
 .ch-lvl { padding: 6px 10px; }
 .ch-lvl.on, .ch-lvl.on:hover { border-color: #efb14a; background: #efb14a; color: #14100a; }
 @media (max-width: 760px), (max-height: 460px) {
   .tab-tag { top: 3px; right: 4px; padding: 1px 4px; font-size: 7px; letter-spacing: 0.04em; }
   .ch-lvl { padding: 4px 8px; font-size: 10px; }
-  .tshop-box { padding: 10px 12px; font-size: 11px; }
+  .tab-sec-t { font-size: 9px; }
+  .tab-apps.g5 { gap: 6px; }
+  .tm-bar { padding: 4px 8px; font-size: 10.5px; }
 }
+.ch-sq.cur { outline: 2px dashed rgba(255, 210, 122, 0.85); outline-offset: -3px; }
