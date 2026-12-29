@@ -1,6 +1,6 @@
 // Animation clip pack: compact retargeted clips built by scripts/retarget.mjs from the CC0 KinemIQ / Quaternius
-// clips (plus moves built on the same skeleton). The pack is split into small text chunks under public/anim/.
-// Per frame each clip stores: hips position delta (3 x int16, 0.1 mm) and 19 bone rotations (quaternion x,y,z,w / 32767).
+// clips (plus moves built on the same skeleton). The pack is split into small text chunks under public/anim/v5/.
+// Per frame (little endian): hips position delta (3 x int16, 0.1 mm) + 19 bone rotations (4 x int8, value / 127).
 import * as THREE from 'three';
 
 export const ANIM_BONES = [
@@ -9,15 +9,15 @@ export const ANIM_BONES = [
   'Coxa_E', 'Canela_E', 'Pe_E', 'Coxa_D', 'Canela_D', 'Pe_D',
 ] as const;
 export const ANIM_NB = ANIM_BONES.length;
-const STRIDE = 3 + ANIM_NB * 4;
+const FRAME_B = 6 + ANIM_NB * 4;
 
-export interface AnimClip { name: string; dur: number; loop: boolean; frames: number; data: Int16Array; }
+export interface AnimClip { name: string; dur: number; loop: boolean; frames: number; dv: DataView; }
 
-function b64ToI16(s: string): Int16Array {
-  const bin = atob(s.trim());
+function b64ToBytes(s: string): Uint8Array {
+  const bin = atob(s.replace(/\s+/g, ''));
   const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  return new Int16Array(u8.buffer, 0, u8.length >> 1);
+  return u8;
 }
 
 let PACK: Map<string, AnimClip> | null = null;
@@ -30,17 +30,17 @@ export function loadAnimPack(): Promise<Map<string, AnimClip> | null> {
   const base = ((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL) || './';
   LOADING = (async () => {
     try {
-      const idx = await (await fetch(`${base}anim/v4/index.json`)).json() as { chunks: number };
-      const texts = await Promise.all(Array.from({ length: idx.chunks }, (_, i) => fetch(`${base}anim/v4/pack${i}.txt`).then((r) => { if (!r.ok) throw new Error('pack ' + i); return r.text(); })));
+      const idx = await (await fetch(`${base}anim/v5/index.json`)).json() as { chunks: number };
+      const texts = await Promise.all(Array.from({ length: idx.chunks }, (_, i) => fetch(`${base}anim/v5/pack${i}.txt`).then((r) => { if (!r.ok) throw new Error('pack ' + i); return r.text(); })));
       const map = new Map<string, AnimClip>();
       for (const txt of texts) {
         const nl = txt.indexOf('\n');
         const head = JSON.parse(txt.slice(0, nl)) as { clips: { name: string; frames: number; dur: number; loop: boolean }[] };
-        const data = b64ToI16(txt.slice(nl + 1));
+        const bytes = b64ToBytes(txt.slice(nl + 1));
         let off = 0;
         for (const c of head.clips) {
-          const n = c.frames * STRIDE;
-          map.set(c.name, { name: c.name, dur: c.dur, loop: c.loop, frames: c.frames, data: data.subarray(off, off + n) });
+          const n = c.frames * FRAME_B;
+          map.set(c.name, { name: c.name, dur: c.dur, loop: c.loop, frames: c.frames, dv: new DataView(bytes.buffer, bytes.byteOffset + off, n) });
           off += n;
         }
       }
@@ -67,17 +67,18 @@ export function sampleClip(c: AnimClip, t: number, q: THREE.Quaternion[], pos: T
   const m = c.frames - 1;
   const ft = Math.max(0, Math.min(1, c.dur > 0 ? t / c.dur : 0)) * m;
   const f0 = Math.min(m, Math.floor(ft)), f1 = Math.min(m, f0 + 1), a = ft - f0;
-  const d = c.data, o0 = f0 * STRIDE, o1 = f1 * STRIDE;
+  const dv = c.dv, o0 = f0 * FRAME_B, o1 = f1 * FRAME_B;
   pos.set(
-    (d[o0] + (d[o1] - d[o0]) * a) / 10000,
-    (d[o0 + 1] + (d[o1 + 1] - d[o0 + 1]) * a) / 10000,
-    (d[o0 + 2] + (d[o1 + 2] - d[o0 + 2]) * a) / 10000,
+    (dv.getInt16(o0, true) + (dv.getInt16(o1, true) - dv.getInt16(o0, true)) * a) / 10000,
+    (dv.getInt16(o0 + 2, true) + (dv.getInt16(o1 + 2, true) - dv.getInt16(o0 + 2, true)) * a) / 10000,
+    (dv.getInt16(o0 + 4, true) + (dv.getInt16(o1 + 4, true) - dv.getInt16(o0 + 4, true)) * a) / 10000,
   );
+  const K = 1 / 127;
   for (let b = 0; b < ANIM_NB; b++) {
-    const k0 = o0 + 3 + b * 4, k1 = o1 + 3 + b * 4;
-    q[b].set(d[k0] / 32767, d[k0 + 1] / 32767, d[k0 + 2] / 32767, d[k0 + 3] / 32767).normalize();
+    const k0 = o0 + 6 + b * 4, k1 = o1 + 6 + b * 4;
+    q[b].set(dv.getInt8(k0) * K, dv.getInt8(k0 + 1) * K, dv.getInt8(k0 + 2) * K, dv.getInt8(k0 + 3) * K).normalize();
     if (a > 0.001) {
-      tmp.set(d[k1] / 32767, d[k1 + 1] / 32767, d[k1 + 2] / 32767, d[k1 + 3] / 32767).normalize();
+      tmp.set(dv.getInt8(k1) * K, dv.getInt8(k1 + 1) * K, dv.getInt8(k1 + 2) * K, dv.getInt8(k1 + 3) * K).normalize();
       q[b].slerp(tmp, a);
     }
   }
