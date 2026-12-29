@@ -57,7 +57,17 @@ jobs:
           git add -A
           if git diff --cached --quiet; then
             echo "Site is already up to date"
-          else
-            git commit -m "Publish NO TRACE site build"
-            git push
+            exit 0
           fi
+          git commit -m "Publish NO TRACE site build"
+          # The branch can move while this job runs, so bring the commit up to date and retry the push.
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "Published"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Push failed after 5 attempts" >&2
+          exit 1
