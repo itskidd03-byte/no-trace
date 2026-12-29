@@ -1,6 +1,7 @@
 // Wall tablet card games: shared card helpers and Klondike solitaire (draw three, unlimited redeals).
 // The unfinished deal is kept in localStorage (tabletSave.ts), so the game resumes after a reload.
 import { loadGame, saveGame } from './tabletSave';
+import { played } from './tabletLife';
 
 export const SUIT = ['♠', '♥', '♦', '♣'];
 export const RANK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -107,8 +108,10 @@ function toTab(s: Sol, sel: Slot, p: number): boolean {
 }
 
 /** Klondike solitaire on the tablet. `onBack` returns to the tablet home screen. */
+let solMount = 0;
 export function mountSolitaire(el: HTMLElement, onBack: () => void): void {
   let alive = true;
+  const mySeq = ++solMount;
   let s = restoreSol() ?? deal();
 
   const render = (): void => {
@@ -141,12 +144,12 @@ export function mountSolitaire(el: HTMLElement, onBack: () => void): void {
   const act = (a: string, p: number, i: number): void => {
     if (s.won) return;
     const sel = s.sel;
-    if (a === 'stock') { draw(s); s.moves++; return render(); }
+    if (a === 'stock') { draw(s); s.moves++; played(1); return render(); }
     const src = a === 'waste' ? pick(s, 'waste', 0, 0) : a === 'found' ? pick(s, 'found', p, 0) : pick(s, 'tab', p, i);
     if (sel) {
       if (src && src.from === sel.from && src.pile === sel.pile && src.idx === sel.idx) { s.sel = null; return render(); }
       const ok = a === 'found' ? toFound(s, sel, p) : a === 'tab' ? toTab(s, sel, p) : false;
-      if (ok) { s.moves++; s.won = s.found.every((f) => f.length === 13); }
+      if (ok) { s.moves++; s.won = s.found.every((f) => f.length === 13); if (ok) played(1); }
       s.sel = null;
       return render();
     }
@@ -154,10 +157,31 @@ export function mountSolitaire(el: HTMLElement, onBack: () => void): void {
     render();
   };
 
+  // Keyboard: 9 or Space draws from the stock, 8 picks the waste, 1-7 a column, 0 sends a card to its foundation.
+  const onKey = (e: KeyboardEvent): void => {
+    if (!alive || mySeq !== solMount || !el.querySelector('.sol')) return;
+    if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === ' ' || k === '9') { e.preventDefault(); e.stopPropagation(); act('stock', 0, 0); return; }
+    if (k === '8' || k === 'w' || k === 'W') { e.preventDefault(); e.stopPropagation(); act('waste', 0, 0); return; }
+    if (k >= '1' && k <= '7') { e.preventDefault(); e.stopPropagation(); const p = Number(k) - 1; const col = s.tab[p]; act('tab', p, col.length ? col.length - 1 : -1); return; }
+    if (k === '0') {
+      e.preventDefault(); e.stopPropagation();
+      if (s.won) return;
+      const sel = s.sel ?? (s.waste.length ? pick(s, 'waste', 0, 0) : null); if (!sel) return;
+      for (let f = 0; f < 4; f++) {
+        if (toFound(s, sel, f)) { s.moves++; s.won = s.found.every((x) => x.length === 13); s.sel = null; played(1); return render(); }
+      }
+      return;
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
   el.addEventListener('click', (e) => {
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-back],[data-new],[data-a]');
     if (!t) return;
-    if (t.hasAttribute('data-back')) { alive = false; onBack(); return; }
+    if (t.hasAttribute('data-back')) { alive = false; window.removeEventListener('keydown', onKey); onBack(); return; }
     if (t.hasAttribute('data-new')) { s = deal(); render(); return; }
     act(t.dataset.a!, Number(t.dataset.p ?? 0), Number(t.dataset.i ?? -1));
   });
