@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import './style.css';
 import { Game } from './game/game';
 import { preloadGlbModels } from './game/glbModels';
+import { preloadGlbVehicles } from './game/glbVehicles';
 import { initPwa, mountInstallButton } from './game/pwa';
 
 function hideBootScreen(): void {
@@ -34,8 +35,9 @@ async function boot(): Promise<void> {
   const container = document.getElementById('game-container');
   if (!container) { showFatal('NO TRACE could not start: the game container is missing.'); return; }
   try {
-    // Load the real GLB building and character models first. A failed load only falls back to the built-in models.
-    await preloadGlbModels();
+    // Load the real GLB building, character, prop and vehicle models first. A failed load only falls back to the built-in models.
+    // Props start loading when their module is imported; vehicles start here and load in parallel with the rest.
+    await Promise.all([preloadGlbModels(), preloadGlbVehicles()]);
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
     mountInstallButton();
