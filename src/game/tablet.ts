@@ -1,14 +1,14 @@
 // Wall tablet in the player's cell (cell block A): home screen with four apps — Commissary, Solitaire,
 // Spades and Chess. tablet3d.ts builds the wall object and calls openTablet(); main.ts calls installTablet(game).
 // The tablet opens inside the normal modal layer, so the world pauses and Escape or × closes it.
-// Unfinished solitaire, spades and chess games are kept in localStorage (tabletSave.ts).
+// Unfinished solitaire, spades and chess games are kept in localStorage (tabletSave.ts), one set per character.
 import type { Game } from './game';
 import { formatTime } from './state';
 import { commissaryOpen } from './commissary';
 import { mountSolitaire } from './tabletCards';
 import { mountSpades } from './tabletSpades';
 import { mountChess } from './tabletChess';
-import { hasGame } from './tabletSave';
+import { hasGame, setTabletOwner } from './tabletSave';
 import './tablet.css';
 import './tabletExtra.css';
 
@@ -46,6 +46,8 @@ export function openTablet(start: { app?: 'commissary'; note?: string } = {}): v
   const g = gameRef; if (!g || !g.playing || !g.ui) return;
   const ui = g.ui; const root = ui.modalRoot; if (!root) return;
   const gm = g as unknown as TabletGame;
+  // Saved games belong to the character in the current save: world seed + creation stamp.
+  try { setTabletOwner(`${g.state.seed ?? 0}.${g.state.createdAt ?? 0}`); } catch { setTabletOwner(''); }
   g.engine.exitLock();
   root.innerHTML = `<div class="modal-backdrop tab-backdrop"><section class="tab-shell" role="dialog" aria-label="Blackridge wall tablet">
     <header class="tab-top"><span class="tab-brand"><i></i>Blackridge Inmate Tablet</span><span class="tab-clock">${clock(g)}</span><button class="tab-power" aria-label="Close tablet" title="Close tablet">×</button></header>
