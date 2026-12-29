@@ -12,6 +12,7 @@ import { preloadGlbModels } from './game/glbModels';
 import { preloadGlbVehicles } from './game/glbVehicles';
 import { initPwa, mountInstallButton } from './game/pwa';
 import { mountUpdateButton } from './game/appUpdate';
+import { installPlayerModel } from './game/playerModel';
 import { installTablet } from './game/tablet';
 
 function hideBootScreen(): void {
@@ -42,6 +43,7 @@ async function boot(): Promise<void> {
     await Promise.all([preloadGlbModels(), preloadGlbVehicles()]);
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
+    installPlayerModel(game);
     installTablet(game);
     mountInstallButton();
     mountUpdateButton();
