@@ -11,6 +11,8 @@ export const BUILDING_MODELS = [
   'downtown_office_building', 'downtown_highrise_building', 'seafront_apartment_building', 'low_rise_building',
   'low_rise_building_with_awning', 'house_with_yard_1', 'house_with_yard_2', 'two_storey_house_1', 'two_storey_house_2',
   'two_storey_house_3', 'street_shop_1', 'street_shop_3', 'industrial_warehouse_1', 'industrial_warehouse_2', 'fuel_station',
+  // Second CC0 kit (kit-cidade-lowpoly, fetched at build): one building for each public / commercial kind.
+  'posto_saude', 'banco', 'galeria_salas', 'hotel', 'aeroporto', 'rodoviaria',
 ];
 
 export const CHARACTER_MODELS = [
@@ -22,6 +24,10 @@ export const CHARACTER_MODELS = [
   'crowd_spectator_old_man_blue_polo', 'crowd_spectator_old_woman_headscarf', 'crowd_marshal_man_orange_vest',
   'crowd_marshal_man_red_vest', 'crowd_mechanic_man_navy_overalls', 'crowd_worker_man_light_blue_shirt',
   'crowd_mechanic_woman_orange_overalls', 'rally_driver_man_01', 'rally_driver_man_06', 'rally_driver_man_05', 'farmer_bento',
+  // 16 more people from the same CC0 pack (fetched at build): blazers, overalls, chefs, drivers.
+  'rally_driver_woman_01', 'co_driver_caetano', 'team_director_marta', 'rival_team_owner_augusto', 'privateer_team_founder_tiao',
+  'team_boss_rosa', 'radio_host_lu', 'driver_academy_head_rafa', 'mentor_zelia', 'head_mechanic_dito', 'co_driver_ines',
+  'co_driver_fiona', 'co_driver_lucia', 'rival_driver_breno', 'rally_driver_man_07', 'rally_driver_woman_08',
 ];
 
 interface BuildingProto { scene: THREE.Group; allBox: THREE.Box3; }
@@ -79,6 +85,7 @@ function pick<T>(arr: T[], n: number): T { return arr[Math.abs(Math.floor(n)) % 
 /** Which GLB building model fits this city building, or null when none is loaded. */
 export function glbBuildingFor(kind: string, zone: string, h: number, seed: number): string | null {
   if (!buildingProtos.size) return null;
+  const kit = (preferred: string): string => (buildingProtos.has(preferred) ? preferred : 'low_rise_building');
   let id: string;
   switch (kind) {
     case 'house':
@@ -88,8 +95,14 @@ export function glbBuildingFor(kind: string, zone: string, h: number, seed: numb
     case 'office': id = h >= 22 ? 'downtown_highrise_building' : 'downtown_office_building'; break;
     case 'warehouse': case 'factory': id = pick(['industrial_warehouse_1', 'industrial_warehouse_2'], seed); break;
     case 'gas': id = 'fuel_station'; break;
-    case 'hotel': case 'police': case 'dealership': case 'airport': case 'transit': case 'bank': case 'clinic':
-      id = 'low_rise_building'; break;
+    // The second kit has one building for each of these kinds; the old low-rise block is the fallback when one is missing.
+    case 'clinic': id = kit('posto_saude'); break;
+    case 'bank': id = kit('banco'); break;
+    case 'dealership': id = kit('galeria_salas'); break;
+    case 'airport': id = kit('aeroporto'); break;
+    case 'transit': id = kit('rodoviaria'); break;
+    case 'hotel': id = h >= 16 ? kit('hotel') : 'low_rise_building'; break;
+    case 'police': id = 'low_rise_building'; break;
     default:
       id = zone === 'commercial' && h >= 10.5 ? 'low_rise_building_with_awning' : pick(['street_shop_1', 'street_shop_3'], seed);
   }
@@ -129,32 +142,34 @@ export function createGlbBuildingMesh(id: string, w: number, h: number, d: numbe
 // Outfit style -> GLB people that fit that look. Styles with special gear (police, SWAT, medical, legal, guards)
 // and the player keep the built-in modelled rigs.
 const STYLE_MODELS: Partial<Record<string, string[]>> = {
-  inmate: ['rally_driver_man_01'],
+  inmate: ['rally_driver_man_01', 'rally_driver_woman_01', 'co_driver_caetano'],
   casual: [
     'crowd_spectator_man_blue_tshirt', 'crowd_spectator_woman_green_polo', 'crowd_spectator_man_gray_jacket',
     'crowd_spectator_man_red_tshirt_shorts', 'crowd_spectator_woman_purple_jacket', 'crowd_spectator_man_white_polo',
     'crowd_spectator_woman_pink_tshirt', 'crowd_spectator_man_green_jacket_jeans', 'crowd_spectator_man_white_tshirt_beard',
-    'crowd_spectator_man_red_shirt_cap',
+    'crowd_spectator_man_red_shirt_cap', 'team_boss_rosa', 'radio_host_lu', 'driver_academy_head_rafa', 'mentor_zelia',
   ],
   street: [
     'crowd_spectator_man_red_shirt_cap', 'crowd_spectator_man_gray_jacket', 'crowd_spectator_man_green_jacket_jeans',
     'crowd_spectator_man_red_tshirt_shorts', 'crowd_spectator_man_white_tshirt_beard', 'crowd_spectator_woman_purple_jacket',
+    'rival_driver_breno', 'rally_driver_man_07', 'rally_driver_woman_08', 'team_boss_rosa', 'radio_host_lu', 'privateer_team_founder_tiao',
   ],
-  business: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_old_woman_navy_blazer'],
-  luxury: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_old_woman_navy_blazer', 'crowd_spectator_man_white_polo'],
-  coat: ['crowd_spectator_man_gray_jacket', 'crowd_spectator_man_green_jacket_bald', 'crowd_spectator_old_woman_navy_blazer'],
+  business: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_old_woman_navy_blazer', 'team_director_marta', 'rival_team_owner_augusto', 'privateer_team_founder_tiao'],
+  luxury: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_old_woman_navy_blazer', 'crowd_spectator_man_white_polo', 'team_director_marta', 'rival_team_owner_augusto'],
+  coat: ['crowd_spectator_man_gray_jacket', 'crowd_spectator_man_green_jacket_bald', 'crowd_spectator_old_woman_navy_blazer', 'mentor_zelia', 'privateer_team_founder_tiao', 'team_director_marta'],
   workwear: [
     'crowd_marshal_man_orange_vest', 'crowd_marshal_man_red_vest', 'crowd_mechanic_man_navy_overalls',
     'crowd_worker_man_light_blue_shirt', 'crowd_mechanic_woman_orange_overalls',
+    'head_mechanic_dito', 'co_driver_ines', 'co_driver_fiona', 'co_driver_lucia', 'co_driver_caetano',
   ],
-  worker: ['crowd_worker_man_light_blue_shirt', 'crowd_mechanic_man_navy_overalls', 'crowd_marshal_man_orange_vest', 'farmer_bento'],
-  clerk: ['crowd_spectator_man_white_polo', 'crowd_worker_man_light_blue_shirt', 'crowd_spectator_woman_purple_jacket'],
-  bartender: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_woman_purple_jacket'],
+  worker: ['crowd_worker_man_light_blue_shirt', 'crowd_mechanic_man_navy_overalls', 'crowd_marshal_man_orange_vest', 'farmer_bento', 'head_mechanic_dito', 'co_driver_ines', 'co_driver_fiona', 'co_driver_caetano'],
+  clerk: ['crowd_spectator_man_white_polo', 'crowd_worker_man_light_blue_shirt', 'crowd_spectator_woman_purple_jacket', 'radio_host_lu', 'driver_academy_head_rafa', 'team_boss_rosa', 'privateer_team_founder_tiao'],
+  bartender: ['crowd_spectator_man_navy_suit_tie', 'crowd_spectator_woman_purple_jacket', 'team_boss_rosa', 'rival_team_owner_augusto'],
   homeless: [
     'crowd_spectator_old_man_straw_hat', 'crowd_spectator_old_man_green_tshirt_cap', 'crowd_spectator_old_man_blue_polo',
     'crowd_spectator_old_woman_headscarf', 'farmer_bento',
   ],
-  gang: ['rally_driver_man_06', 'crowd_spectator_man_white_tshirt_beard', 'crowd_spectator_man_gray_jacket', 'rally_driver_man_05', 'crowd_spectator_man_red_shirt_cap'],
+  gang: ['rally_driver_man_06', 'crowd_spectator_man_white_tshirt_beard', 'crowd_spectator_man_gray_jacket', 'rally_driver_man_05', 'crowd_spectator_man_red_shirt_cap', 'rival_driver_breno', 'rally_driver_man_07', 'rally_driver_woman_08'],
 };
 
 // GLB animation names (from the library, in Portuguese): parado=idle, andar=walk, correr=run, sentar=sit,
