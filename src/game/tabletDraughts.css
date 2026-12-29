@@ -1,0 +1,28 @@
+/* Wall tablet Draughts: board of light and dark squares with round pieces; kings have a gold ring. */
+.dr-wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; justify-content: center; flex: 1 1 auto; }
+.dr-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(430px, 100%, 62vh); aspect-ratio: 1; border: 3px solid #2c2118; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); flex: 0 0 auto; }
+.dr-sq { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: #eadfc8; }
+.dr-sq.d { background: #a17c5c; cursor: pointer; }
+.dr-sq.l { cursor: default; }
+.dr-sq.d:hover { filter: brightness(1.06); }
+.dr-sq.last { box-shadow: inset 0 0 0 3px rgba(239, 177, 74, 0.45); }
+.dr-sq.sel { box-shadow: inset 0 0 0 3px #efb14a; }
+.dr-sq.cur { outline: 2px dashed #7fb4e6; outline-offset: -4px; z-index: 1; }
+.dr-sq.to::after { content: ''; position: absolute; width: 24%; height: 24%; border-radius: 50%; background: rgba(20, 30, 20, 0.42); }
+.dr-sq.to:has(.dr-p)::after { width: 86%; height: 86%; background: none; border: 3px solid rgba(239, 177, 74, 0.9); }
+.dr-p { position: relative; display: block; width: 70%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; }
+.dr-p.w { background: radial-gradient(circle at 35% 30%, #fffaf0, #e2d3b4 62%, #b8a27c); border: 1px solid #5d4c36; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -2px 3px rgba(0, 0, 0, 0.2); }
+.dr-p.b { background: radial-gradient(circle at 35% 30%, #4d4b48, #26262a 60%, #0e0e12); border: 1px solid #000; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 -2px 3px rgba(0, 0, 0, 0.4); }
+.dr-p.king::after { content: ''; position: absolute; inset: 24%; border-radius: 50%; border: 2px solid #e8b04a; box-shadow: 0 0 4px rgba(232, 176, 74, 0.7); }
+.dr-side { flex: 1 1 190px; max-width: 280px; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: rgba(10, 20, 32, 0.55); border: 1px solid rgba(140, 175, 210, 0.18); }
+.dr-status { font-family: var(--font-display); font-size: 20px; line-height: 1.1; letter-spacing: 0.05em; text-transform: uppercase; color: #f1f5fa; }
+.dr-help { font-size: 11.5px; line-height: 1.55; color: #93aac2; }
+.dr-side .tab-btn { align-self: flex-start; }
+@media (max-width: 760px), (max-height: 460px) {
+  .dr-wrap { gap: 8px; }
+  .dr-board { width: min(320px, 100%, 56vh); }
+  .dr-side { padding: 8px 10px; gap: 6px; }
+  .dr-status { font-size: 14px; }
+  .dr-help { font-size: 10px; line-height: 1.45; }
+  .dr-sq.cur { outline-offset: -2px; }
+}

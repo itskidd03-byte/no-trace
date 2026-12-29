@@ -1,0 +1,37 @@
+/* Wall tablet game: Three Dice. */
+.dc { gap: 10px; }
+.dc-score { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(560px, 100%); margin: 0 auto; }
+.dc-card { display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 10px; background: rgba(10, 20, 32, 0.6); border: 1px solid rgba(140, 175, 210, 0.18); font-size: 12px; color: #b9cbdd; }
+.dc-card b { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: #8fb0cf; }
+.dc-card span { margin-left: auto; font-family: var(--font-display); font-size: 26px; color: #f1f5fa; }
+.dc-card.win { border-color: #57d08a; box-shadow: 0 0 0 1px rgba(87, 208, 138, 0.35); }
+.dc-table { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); margin: 4px auto 0; padding: 14px 16px; border-radius: 12px; background: rgba(10, 20, 32, 0.55); border: 1px solid rgba(140, 175, 210, 0.18); }
+.dc-row { display: grid; grid-template-columns: 84px 1fr 44px; align-items: center; gap: 10px; }
+.dc-who { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9db2c8; }
+.dc-who em { display: block; margin-top: 2px; font-style: normal; font-size: 9px; letter-spacing: 0.08em; color: #57d08a; }
+.dc-dice { display: flex; justify-content: center; gap: 10px; }
+.dc-die { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 3px; width: 54px; height: 54px; padding: 6px; border-radius: 10px; background: linear-gradient(160deg, #fbf5e8, #e4d9c2); border: 1px solid #b8a98a; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7); animation: dc-drop 0.28s ease-out both; }
+.dc-row.them .dc-die { background: linear-gradient(160deg, #e7dcc6, #c4b698); }
+.dc-die i { display: block; border-radius: 50%; }
+.dc-die i.p { background: radial-gradient(circle at 35% 30%, #47566b, #131c28 70%); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6); }
+.dc-die.empty { background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(140, 175, 210, 0.3); box-shadow: none; animation: none; }
+.dc-total { font-family: var(--font-display); font-size: 24px; color: #f1f5fa; text-align: right; }
+.dc-msg { min-height: 20px; padding: 4px 8px; font-size: 13px; line-height: 1.4; color: #c8d8e8; text-align: center; }
+.dc-msg.over { font-family: var(--font-display); font-size: 22px; letter-spacing: 0.05em; text-transform: uppercase; color: #ffd27a; }
+.dc-foot { display: flex; justify-content: center; gap: 8px; margin-top: 2px; }
+.dc-roll { padding: 10px 26px; font-size: 14px; min-width: 160px; }
+.dc-help { margin: 0 auto; max-width: 520px; font-size: 11.5px; line-height: 1.5; color: #8aa3bb; text-align: center; }
+@keyframes dc-drop { from { transform: translateY(-8px) rotate(-10deg); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dc-die { animation: none; } }
+@media (max-width: 640px), (max-height: 460px) {
+  .dc { gap: 6px; }
+  .dc-die { width: 40px; height: 40px; padding: 4px; gap: 2px; border-radius: 7px; }
+  .dc-dice { gap: 6px; }
+  .dc-row { grid-template-columns: 64px 1fr 34px; gap: 6px; }
+  .dc-table { padding: 8px 10px; gap: 6px; }
+  .dc-card span { font-size: 20px; }
+  .dc-total { font-size: 18px; }
+  .dc-roll { padding: 7px 16px; min-width: 130px; font-size: 12px; }
+  .dc-msg.over { font-size: 17px; }
+  .dc-help { font-size: 10px; }
+}
