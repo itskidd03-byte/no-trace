@@ -1,8 +1,10 @@
 name: Import source (one time)
 
-# Unpacks the complete game source into this repository and replaces the old built-site files and the
-# temporary publish workflow. After this run the repository is self-contained: deploy.yml builds and
-# publishes the site from the source in this repo.
+# Unpacks the complete game source into this repository (src/, public/, supabase/ and the build config),
+# replacing the old built-site files. It does not touch .github/ or README.md, so the push is allowed:
+# the workflow token may not change workflow files. After this run the repository holds the full source
+# and deploy.yml builds and publishes the site from it.
+# The job does nothing when src/main.ts is already in the repository.
 on:
   push:
     paths:
@@ -12,16 +14,26 @@ permissions:
   contents: write
 
 env:
-  SOURCE_ARCHIVE_URL: https://filebin.net/notracesrc565zyx/no-trace-source.zip
+  SOURCE_ARCHIVE_URL: https://filebin.net/notracesrc772qzk/no-trace-source.zip
 
 jobs:
   import:
-    if: github.event.head_commit.author.name != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check if the source is already imported
+        id: check
+        run: |
+          if [ -f src/main.ts ] && [ -f package.json ] && [ -f public/models/CREDITS.md ]; then
+            echo "skip=yes" >> "$GITHUB_OUTPUT"
+            echo "Source is already in the repository - nothing to do."
+          else
+            echo "skip=no" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Download the source archive
+        if: steps.check.outputs.skip != 'yes'
         run: |
           set -euo pipefail
           UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"
@@ -39,22 +51,25 @@ jobs:
           echo "Downloaded $(wc -c < /tmp/src.zip) bytes"
 
       - name: Unpack the source into the repository
+        if: steps.check.outputs.skip != 'yes'
         run: |
           set -euo pipefail
           rm -rf /tmp/src && mkdir -p /tmp/src && unzip -q /tmp/src.zip -d /tmp/src
-          test -f /tmp/src/src/main.ts && test -f /tmp/src/index.html && test -f /tmp/src/.github/workflows/deploy.yml
-          # replace the old built-site files and this workflow with the source tree
-          find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+          test -f /tmp/src/src/main.ts && test -f /tmp/src/public/models/CREDITS.md && test -f /tmp/src/package-lock.json
+          test ! -e /tmp/src/.github
+          # remove the old built-site files, keep the repository plumbing and README.md
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' ! -name 'README.md' -exec rm -rf {} +
           cp -a /tmp/src/. .
           ls -la
 
       - name: Commit the source
+        if: steps.check.outputs.skip != 'yes'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Add game source, build workflow and README"
+          git commit -m "Add game source (src, public models, supabase schema, build config)"
           # the branch can move while this job runs, so bring the commit up to date and retry the push
           for i in 1 2 3 4 5; do
             git fetch origin main
