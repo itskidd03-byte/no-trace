@@ -3,6 +3,8 @@
 // tablet or reloading the page.
 import { face, shuffled } from './tabletCards';
 import { loadGame, saveGame } from './tabletSave';
+import { played } from './tabletLife';
+import { matchBar, matchClick, onMatchRedraw, settleMatch } from './tabletMatch';
 
 const suitOf = (c: number): number => Math.floor(c / 13);
 const rankOf = (c: number): number => c % 13;
@@ -126,6 +128,7 @@ export function mountSpades(el: HTMLElement, onBack: () => void): void {
   const render = (): void => {
     if (!alive) return;
     saveGame('spades', g);
+    if (g.phase === 'done') settleMatch('spades', g.scores[0] === g.scores[1] ? 'draw' : g.scores[0] > g.scores[1] ? 'win' : 'loss', `sp-${g.scores[0]}-${g.scores[1]}-${g.bids.join('.')}-${g.tricks.join('.')}-${g.dealer}`);
     const myTurn = g.phase === 'play' && !g.handOver && g.turn === 0;
     const ok = myTurn ? legal(g, 0) : [];
     const slot = (p: number): string => {
@@ -146,12 +149,15 @@ export function mountSpades(el: HTMLElement, onBack: () => void): void {
     const acts = g.handOver ? `<div class="sp-acts">${g.phase === 'done' ? '<button class="tab-btn prim" data-restart>New game</button>' : '<button class="tab-btn prim" data-next>Next hand</button>'}</div>` : bids;
     el.innerHTML = `<div class="tab-game sp">
       <div class="tab-bar"><button class="tab-btn" data-back>‹ Tablet</button><span class="tab-ttl">Spades</span><span class="tab-meta">Target 500 · spades trump</span><button class="tab-btn" data-restart>New game</button></div>
+      ${matchBar('spades')}
       <div class="sp-score">${team(0)}${team(1)}</div>
       <div class="sp-msg">${g.msg}</div>
       <div class="sp-trick">${slot(2)}${slot(1)}${slot(3)}${slot(0)}</div>
       <div class="sp-foot"><div class="sp-hand">${hand}</div>${acts}</div>
     </div>`;
   };
+
+  onMatchRedraw('spades', render);
 
   const beginPlay = (): void => {
     g.phase = 'play'; g.trick = []; g.tricks = [0, 0, 0, 0]; g.turn = (g.dealer + 1) % 4;
@@ -190,6 +196,8 @@ export function mountSpades(el: HTMLElement, onBack: () => void): void {
   };
 
   el.addEventListener('click', (e) => {
+    if (!alive) return;
+    if (matchClick(e)) return;
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-back],[data-restart],[data-next],[data-bid],[data-c]');
     if (!t) return;
     if (t.hasAttribute('data-back')) { alive = false; window.clearTimeout(timer.id); onBack(); return; }
@@ -203,11 +211,11 @@ export function mountSpades(el: HTMLElement, onBack: () => void): void {
       const b = Number(t.dataset.bid);
       g.bids[0] = b; g.bidCount++; g.msg = `You bid ${b}.`;
       if (g.bidCount === 4) beginPlay(); else g.turn = 1;
-      render(); tick(); return;
+      played(1); render(); tick(); return;
     }
     const c = Number(t.dataset.c);
     if (g.phase !== 'play' || g.handOver || g.turn !== 0 || !legal(g, 0).includes(c)) return;
-    doPlay(0, c); render(); tick();
+    doPlay(0, c); played(1); render(); tick();
   });
 
   render(); tick();
