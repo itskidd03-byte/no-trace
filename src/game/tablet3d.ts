@@ -1,8 +1,8 @@
 // Wall tablet object in the player's cell: a small touch screen on the west partition wall next to the
 // bunk, with a canvas-drawn home screen that matches the tablet UI: 4 inmate services (Commissary,
 // Mail, Trust account, Schedule) and 5 games (Solitaire, Spades, Chess, Draughts, Dice). The canvas is
-// redrawn while you play, so it shows the live day and time, unread mail, pre-orders and games in
-// progress like the real tablet home screen. Built on top of the finished prison cell block, so
+// redrawn while you play, so it shows the live day and time, unread mail, pre-orders, games in
+// progress and the lights-out warning after 22:00 like the real tablet home screen. Built on top of the finished prison cell block, so
 // prison.ts does not change: prisonTablet.ts calls addCellTablet() and adds one interactable.
 import * as THREE from 'three';
 import { boxMesh, type ModeData } from './worldkit';
@@ -11,6 +11,7 @@ import { formatTime } from './state';
 import { infoGame, mailUnread } from './tabletInfo';
 import { getPreorder } from './tabletShop';
 import { hasGame } from './tabletSave';
+import { lightsOut } from './tabletLife';
 
 // The west partition wall of the player's cell (south row, cell index 1) is at x = -19.5, from z = -13 to z = -2.2.
 const WALL_X = -19.4, TAB_Y = 1.42, TAB_Z = -6.6;
@@ -18,7 +19,7 @@ const WALL_X = -19.4, TAB_Y = 1.42, TAB_Z = -6.6;
 type Ctx = CanvasRenderingContext2D;
 type IconId = 'bag' | 'mail' | 'coin' | 'clock' | 'cards' | 'spade' | 'knight' | 'discs' | 'die';
 interface Tile { id: string; name: string; sub: string; icon: IconId }
-interface ScreenData { clock: string; unread: number; preorders: number; inProgress: Record<string, boolean> }
+interface ScreenData { clock: string; unread: number; preorders: number; inProgress: Record<string, boolean>; lightsOut: boolean }
 
 const FONT = 'Inter, Arial, sans-serif';
 const W = 1024, H = 640, PAD = 38;
@@ -139,10 +140,24 @@ function paintHome(g: Ctx, d: ScreenData): void {
   g.fillText('Order and pre-order, read your mail, check your account and schedule, or play a game.', PAD, 178);
   ls(g, 0);
 
+  // Lights-out warning after 22:00, as .tab-warn on the tablet home screen. The rows below move down to make room.
+  if (d.lightsOut) {
+    const msg = 'LIGHTS OUT · A GUARD WHO SEES THE SCREEN WILL TAKE THE TABLET.';
+    g.font = `600 10.5px ${FONT}`; ls(g, 0.9);
+    const bw = g.measureText(msg).width + 30, bh = 24, by = 188;
+    roundRect(g, PAD, by, bw, bh, 8);
+    g.fillStyle = 'rgba(239, 177, 74, 0.1)'; g.fill();
+    g.strokeStyle = 'rgba(239, 177, 74, 0.45)'; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#ffd27a'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(msg, PAD + 15, by + bh / 2 + 0.6);
+    ls(g, 0);
+  }
+  const sh = d.lightsOut ? 12 : 0;
+
   // Inmate services: 4 tiles in one row, with the same live sub line and tag as the tablet home screen.
   g.fillStyle = '#8fa6bd'; ls(g, 2); g.font = `700 11.5px ${FONT}`;
-  g.fillText('INMATE SERVICES', PAD, 216);
-  const g1 = 14, w1 = (W - PAD * 2 - g1 * 3) / 4, r1y = 228, r1h = 148;
+  g.fillText('INMATE SERVICES', PAD, 216 + sh);
+  const g1 = 14, w1 = (W - PAD * 2 - g1 * 3) / 4, r1y = 228 + sh, r1h = 148;
   SERVICES.forEach((t, i) => {
     let sub = t.sub, tag = '';
     if (t.id === 'commissary') sub = d.preorders ? `${d.preorders} on pre-order` : 'Order window';
@@ -152,8 +167,8 @@ function paintHome(g: Ctx, d: ScreenData): void {
 
   // Games: 5 tiles in one row, with an "In progress" tag for each saved unfinished game.
   g.fillStyle = '#8fa6bd'; ls(g, 2); g.font = `700 11.5px ${FONT}`;
-  g.fillText('GAMES', PAD, 410);
-  const g2 = 12, w2 = (W - PAD * 2 - g2 * 4) / 5, r2y = 422, r2h = 138;
+  g.fillText('GAMES', PAD, 410 + sh);
+  const g2 = 12, w2 = (W - PAD * 2 - g2 * 4) / 5, r2y = 422 + sh, r2h = 138;
   GAMES.forEach((t, i) => drawTile(g, t, PAD + i * (w2 + g2), r2y, w2, r2h, true, t.sub, d.inProgress[t.id] ? 'In progress' : ''));
   ls(g, 0);
 
@@ -174,12 +189,14 @@ function screenData(): ScreenData {
   try { unread = mailUnread(); preorders = getPreorder().length; } catch { /* not bound yet */ }
   const inProgress: Record<string, boolean> = {};
   for (const t of GAMES) { try { inProgress[t.id] = hasGame(t.id); } catch { inProgress[t.id] = false; } }
-  return { clock, unread, preorders, inProgress };
+  let lo = false;
+  try { lo = lightsOut(); } catch { /* not bound yet */ }
+  return { clock, unread, preorders, inProgress, lightsOut: lo };
 }
 
 /** Changes only when something the screen shows changes, so the canvas is not redrawn needlessly. */
 function screenKey(d: ScreenData): string {
-  return [d.clock, d.unread, d.preorders, GAMES.map((t) => (d.inProgress[t.id] ? '1' : '0')).join('')].join('|');
+  return [d.clock, d.unread, d.preorders, d.lightsOut ? 'L' : '-', GAMES.map((t) => (d.inProgress[t.id] ? '1' : '0')).join('')].join('|');
 }
 
 /** Keep the interval of the latest wall tablet, so a rebuilt cell block does not leave old timers behind. */
