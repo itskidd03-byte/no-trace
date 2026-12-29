@@ -1,0 +1,48 @@
+// Latin subsets only: the interface is English, so the other font subsets are dead weight in the build.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import './style.css';
+import { Game } from './game/game';
+import { preloadGlbModels } from './game/glbModels';
+
+function hideBootScreen(): void {
+  const boot = document.getElementById('boot-screen');
+  if (!boot) return;
+  boot.classList.add('done');
+  window.setTimeout(() => boot.remove(), 500);
+}
+
+function showFatal(message: string): void {
+  document.getElementById('boot-screen')?.remove();
+  let el = document.getElementById('fatal-error');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fatal-error';
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#07090c;color:#e9e6dd;font:15px/1.6 Inter,system-ui,sans-serif;text-align:center;white-space:pre-wrap;';
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+}
+
+async function boot(): Promise<void> {
+  const container = document.getElementById('game-container');
+  if (!container) { showFatal('NO TRACE could not start: the game container is missing.'); return; }
+  try {
+    // Load the real GLB building and character models first. A failed load only falls back to the built-in models.
+    await preloadGlbModels();
+    const game = new Game(container);
+    (window as any).__NO_TRACE__ = game;
+    hideBootScreen();
+  } catch (err: any) {
+    console.error(err);
+    showFatal('NO TRACE could not start on this device.\n\n' + (err?.message || String(err)));
+  }
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
