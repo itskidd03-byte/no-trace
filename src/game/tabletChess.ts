@@ -3,6 +3,8 @@
 // or reloading the page. Rules and the computer player live in tabletChessEngine.ts.
 import { aiMove, apply, inCheck, legal, levelInfo, LEVELS, startPos, type Level, type Move, type Pos } from './tabletChessEngine';
 import { loadGame, saveGame } from './tabletSave';
+import { played } from './tabletLife';
+import { matchBar, matchClick, onMatchRedraw, settleMatch } from './tabletMatch';
 
 interface ChessSave { pos: Pos; last: Move | null; over: string; level: Level; }
 
@@ -21,8 +23,10 @@ function restore(): ChessSave | null {
 }
 
 /** Chess on the tablet. `onBack` returns to the tablet home screen. */
+let chessMount = 0;
 export function mountChess(el: HTMLElement, onBack: () => void): void {
   let alive = true;
+  const mySeq = ++chessMount;
   const saved = restore();
   let pos: Pos = saved ? saved.pos : startPos();
   let level: Level = saved ? saved.level : 'normal';
@@ -30,6 +34,7 @@ export function mountChess(el: HTMLElement, onBack: () => void): void {
   let over = saved ? saved.over : '';
   let moves: Move[] = [];
   let sel = -1; let targets: number[] = []; let status = ''; let thinking = false;
+  let cur = 52; // keyboard cursor square (e2)
   const timer = { id: 0 };
   const persist = (): void => { saveGame('chess', { pos, last, over, level }); };
 
@@ -43,9 +48,10 @@ export function mountChess(el: HTMLElement, onBack: () => void): void {
 
   const render = (): void => {
     if (!alive) return;
+    if (over) settleMatch('chess', over.includes('You win') ? 'win' : over.startsWith('Checkmate') ? 'loss' : 'draw', over + pos.b.join('') + pos.side);
     const cells = pos.b.map((p, i) => {
       const x = i % 8, y = (i / 8) | 0;
-      const cls = ['ch-sq', (x + y) % 2 ? 'd' : 'l', sel === i ? 'sel' : '', targets.includes(i) ? 'to' : '', last && (last.f === i || last.t === i) ? 'last' : ''].filter(Boolean).join(' ');
+      const cls = ['ch-sq', (x + y) % 2 ? 'd' : 'l', sel === i ? 'sel' : '', targets.includes(i) ? 'to' : '', cur === i ? 'cur' : '', last && (last.f === i || last.t === i) ? 'last' : ''].filter(Boolean).join(' ');
       const g = p ? `<span class="ch-p ${isW(p) ? 'w' : 'b'}">${GLYPH[p]}</span>` : '';
       return `<button class="${cls}" data-sq="${i}" aria-label="${'abcdefgh'[x]}${8 - y}${p ? ' ' + GLYPH[p] : ''}">${g}</button>`;
     }).join('');
@@ -53,6 +59,7 @@ export function mountChess(el: HTMLElement, onBack: () => void): void {
     const levels = LEVELS.map((l) => `<button class="tab-btn ch-lvl${l.id === level ? ' on' : ''}" data-lvl="${l.id}" aria-pressed="${l.id === level}">${l.name}</button>`).join('');
     el.innerHTML = `<div class="tab-game ch">
       <div class="tab-bar"><button class="tab-btn" data-back>‹ Tablet</button><span class="tab-ttl">Chess</span><span class="tab-meta">${status} · ${lv.name}</span><button class="tab-btn" data-new>New game</button></div>
+      ${matchBar('chess')}
       <div class="ch-wrap">
         <div class="ch-board" role="grid" aria-label="Chess board">${cells}</div>
         <div class="ch-side">
@@ -73,36 +80,58 @@ export function mountChess(el: HTMLElement, onBack: () => void): void {
       if (!alive || over || pos.side !== 'b') return;
       const m = aiMove(pos, level);
       thinking = false;
-      if (m) { pos = apply(pos, m); last = m; }
+      if (m) { pos = apply(pos, m); last = m; played(1); }
       sel = -1; targets = []; refresh(); persist(); render();
     }, 180);
   };
 
+  // Tap or keyboard-select a square: pick up a white piece, or play a selected move onto a lit square.
+  const tap = (sq: number): void => {
+    cur = sq;
+    if (thinking || over || pos.side !== 'w') { render(); return; }
+    if (sel >= 0 && targets.includes(sq)) {
+      const m = { f: sel, t: sq }; pos = apply(pos, m); last = m; sel = -1; targets = [];
+      played(1); refresh(); persist(); render(); aiTurn(); return;
+    }
+    const p = pos.b[sq];
+    if (p && mine(p, 'w')) { sel = sq; targets = moves.filter((m) => m.f === sq).map((m) => m.t); }
+    else { sel = -1; targets = []; }
+    render();
+  };
+
+  // Keyboard: arrow keys move the cursor square, Enter or Space acts on it.
+  const onKey = (e: KeyboardEvent): void => {
+    if (!alive || mySeq !== chessMount || !el.querySelector('.ch')) return;
+    if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+    const k = e.key; const x = cur % 8, y = (cur / 8) | 0;
+    let nx = x, ny = y;
+    if (k === 'ArrowLeft') nx = Math.max(0, x - 1); else if (k === 'ArrowRight') nx = Math.min(7, x + 1);
+    else if (k === 'ArrowUp') ny = Math.max(0, y - 1); else if (k === 'ArrowDown') ny = Math.min(7, y + 1);
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); e.stopPropagation(); tap(cur); return; }
+    else return;
+    e.preventDefault(); e.stopPropagation(); cur = ny * 8 + nx; render();
+  };
+  window.addEventListener('keydown', onKey);
+
   el.addEventListener('click', (e) => {
+    if (!alive) return;
+    if (matchClick(e)) return;
     const t = (e.target as HTMLElement).closest<HTMLElement>('[data-back],[data-new],[data-sq],[data-lvl]');
     if (!t) return;
-    if (t.hasAttribute('data-back')) { alive = false; window.clearTimeout(timer.id); onBack(); return; }
+    if (t.hasAttribute('data-back')) { alive = false; window.clearTimeout(timer.id); window.removeEventListener('keydown', onKey); onBack(); return; }
     if (t.hasAttribute('data-lvl')) {
       const lv = t.dataset.lvl as Level;
       if (LEVELS.some((l) => l.id === lv)) { level = lv; persist(); render(); }
       return;
     }
     if (t.hasAttribute('data-new')) {
-      pos = startPos(); sel = -1; targets = []; last = null; over = ''; thinking = false; window.clearTimeout(timer.id);
+      pos = startPos(); sel = -1; targets = []; last = null; over = ''; thinking = false; window.clearTimeout(timer.id); cur = 52;
       refresh(); persist(); render(); return;
     }
-    if (thinking || over || pos.side !== 'w') return;
-    const sq = Number(t.dataset.sq);
-    if (sel >= 0 && targets.includes(sq)) {
-      const m = { f: sel, t: sq }; pos = apply(pos, m); last = m; sel = -1; targets = [];
-      refresh(); persist(); render(); aiTurn(); return;
-    }
-    const p = pos.b[sq];
-    if (p && mine(p, 'w')) { sel = sq; targets = moves.filter((m) => m.f === sq).map((m) => m.t); }
-    else { sel = -1; targets = []; }
-    render();
+    tap(Number(t.dataset.sq));
   });
 
+  onMatchRedraw('chess', render);
   refresh(); render();
   // Resume a stored game that was waiting for Black.
   if (!over && pos.side === 'b') aiTurn();

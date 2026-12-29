@@ -3,7 +3,7 @@
 // prison.ts does not change: prisonTablet.ts calls addCellTablet() and adds one interactable.
 import * as THREE from 'three';
 import { boxMesh, type ModeData } from './worldkit';
-import { atTabletSide, openTablet } from './tablet';
+import { atTabletSide, openTablet, tabletUp } from './tablet';
 
 // The west partition wall of the player's cell (south row, cell index 1) is at x = -19.5, from z = -13 to z = -2.2.
 const WALL_X = -19.4, TAB_Y = 1.42, TAB_Z = -6.6;
@@ -56,8 +56,10 @@ export function addCellTablet(mode: ModeData): void {
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.5, metalness: 0.35 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x2b323b, roughness: 0.55, metalness: 0.4 });
   // body: a slab 5.5 cm deep on the wall, 74 cm wide (along z) and 52 cm tall
-  root.add(boxMesh(0.055, 0.52, 0.74, WALL_X - 0.03, TAB_Y, TAB_Z, bodyMat));
-  root.add(boxMesh(0.012, 0.56, 0.78, WALL_X - 0.006, TAB_Y, TAB_Z, trimMat, false));
+  const parts: THREE.Object3D[] = [];
+  const add = (m: THREE.Object3D): void => { parts.push(m); root.add(m); };
+  add(boxMesh(0.055, 0.52, 0.74, WALL_X - 0.03, TAB_Y, TAB_Z, bodyMat));
+  add(boxMesh(0.012, 0.56, 0.78, WALL_X - 0.006, TAB_Y, TAB_Z, trimMat, false));
   // glowing screen, facing +x into the cell (plane rotated a quarter turn; text is not mirrored)
   const tex = screenTexture();
   const screen = new THREE.Mesh(
@@ -65,14 +67,15 @@ export function addCellTablet(mode: ModeData): void {
     new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0 }),
   );
   screen.rotation.y = Math.PI / 2; screen.position.set(WALL_X + 0.012, TAB_Y, TAB_Z);
-  root.add(screen);
+  add(screen);
   // status light and a cable conduit down to the floor
-  root.add(boxMesh(0.01, 0.022, 0.022, WALL_X + 0.0, TAB_Y - 0.225, TAB_Z + 0.31, new THREE.MeshStandardMaterial({ color: 0x57d08a, emissive: 0x57d08a, emissiveIntensity: 1.2 }), false));
-  root.add(boxMesh(0.035, 1.12, 0.05, WALL_X - 0.02, 0.6, TAB_Z + 0.32, trimMat, false));
-  // one interactable, only on the cell side of the wall
+  add(boxMesh(0.01, 0.022, 0.022, WALL_X + 0.0, TAB_Y - 0.225, TAB_Z + 0.31, new THREE.MeshStandardMaterial({ color: 0x57d08a, emissive: 0x57d08a, emissiveIntensity: 1.2 }), false));
+  add(boxMesh(0.035, 1.12, 0.05, WALL_X - 0.02, 0.6, TAB_Z + 0.32, trimMat, false));
+  // one interactable, only on the cell side of the wall. When guards confiscate the tablet for the
+  // day, the wall mount is empty and there is no prompt.
   mode.interactables.push({
     id: 'cell_tablet', label: 'Wall tablet', pos: new THREE.Vector3(WALL_X + 0.5, 1.1, TAB_Z), radius: 2.1,
-    active: () => atTabletSide(),
+    active: () => { const up = atTabletSide() && tabletUp(); for (const m of parts) m.visible = up; return up; },
     action: () => openTablet(),
   });
 }
