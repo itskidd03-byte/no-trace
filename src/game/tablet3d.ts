@@ -1,17 +1,22 @@
 // Wall tablet object in the player's cell: a small touch screen on the west partition wall next to the
 // bunk, with a canvas-drawn home screen that matches the tablet UI: 4 inmate services (Commissary,
-// Mail, Trust account, Schedule) and 5 games (Solitaire, Spades, Chess, Draughts, Dice). The canvas is
-// redrawn while you play, so it shows the live day and time, unread mail, pre-orders, games in
-// progress and the lights-out warning after 22:00 like the real tablet home screen. Built on top of the finished prison cell block, so
-// prison.ts does not change: prisonTablet.ts calls addCellTablet() and adds one interactable.
+// Mail, Trust account, Schedule) and 5 games (Solitaire, Spades, Chess, Draughts, Dice).
+// The canvas is redrawn while you play from the same live data as the tablet home screen
+// (tabletHome.ts): day and time, unread mail, pre-orders, the account balance, the next schedule
+// item, the commissary window, games in progress and the lights-out warning after 22:00.
+// The screen sleeps when you are away and wakes with a flicker when you stand at it. After dark it
+// is brighter and casts a small glow into the cell. Its status light is the screen's power switch
+// for the night. Aim at a tile and press interact, or click / tap it, to open that app.
+// Built on top of the finished prison cell block, so prison.ts does not change:
+// prisonTablet.ts calls addCellTablet() and adds the interactables.
 import * as THREE from 'three';
 import { boxMesh, type ModeData } from './worldkit';
 import { atTabletSide, openTablet, tabletUp } from './tablet';
 import { formatTime } from './state';
-import { infoGame, mailUnread } from './tabletInfo';
-import { getPreorder } from './tabletShop';
-import { hasGame } from './tabletSave';
-import { lightsOut } from './tabletLife';
+import { infoGame } from './tabletInfo';
+import { homeData, type HomeData } from './tabletHome';
+import { lightsOut, lostReason } from './tabletLife';
+import { tabletCommit, tabletData } from './tabletSave';
 
 // The west partition wall of the player's cell (south row, cell index 1) is at x = -19.5, from z = -13 to z = -2.2.
 const WALL_X = -19.4, TAB_Y = 1.42, TAB_Z = -6.6;
@@ -19,10 +24,13 @@ const WALL_X = -19.4, TAB_Y = 1.42, TAB_Z = -6.6;
 type Ctx = CanvasRenderingContext2D;
 type IconId = 'bag' | 'mail' | 'coin' | 'clock' | 'cards' | 'spade' | 'knight' | 'discs' | 'die';
 interface Tile { id: string; name: string; sub: string; icon: IconId }
-interface ScreenData { clock: string; unread: number; preorders: number; inProgress: Record<string, boolean>; lightsOut: boolean }
+interface Rect { id: string; x: number; y: number; w: number; h: number }
+interface ScreenData { clock: string; home: HomeData; screenOff: boolean }
 
 const FONT = 'Inter, Arial, sans-serif';
 const W = 1024, H = 640, PAD = 38;
+/** How far from the wall (in meters) the player can reach the screen or the power light. */
+const REACH = 3.2;
 
 // Track letter spacing (CSS letter-spacing on the real tablet).
 function ls(g: Ctx, px: number): void { (g as unknown as { letterSpacing: string }).letterSpacing = `${px}px`; }
@@ -109,9 +117,31 @@ const GAMES: Tile[] = [
   { id: 'draughts', name: 'Draughts', sub: 'Checkers on 8×8', icon: 'discs' },
   { id: 'dice', name: 'Dice', sub: 'First to 3 rounds', icon: 'die' },
 ];
+const TILE_NAME: Record<string, string> = {
+  commissary: 'Commissary', mail: 'Mail', ledger: 'Trust account', schedule: 'Schedule',
+  solitaire: 'Solitaire', spades: 'Spades', chess: 'Chess', draughts: 'Draughts', dice: 'Dice',
+};
+
+/** Tile rectangles in canvas pixels. `sh` is 12 while the lights-out warning is shown, 0 otherwise. */
+function layout(sh: number): { services: Rect[]; games: Rect[] } {
+  const g1 = 14, w1 = (W - PAD * 2 - g1 * 3) / 4, r1y = 228 + sh, r1h = 148;
+  const g2 = 12, w2 = (W - PAD * 2 - g2 * 4) / 5, r2y = 422 + sh, r2h = 138;
+  return {
+    services: SERVICES.map((t, i) => ({ id: t.id, x: PAD + i * (w1 + g1), y: r1y, w: w1, h: r1h })),
+    games: GAMES.map((t, i) => ({ id: t.id, x: PAD + i * (w2 + g2), y: r2y, w: w2, h: r2h })),
+  };
+}
 
 /** Draw the whole home screen on the 2D canvas with the current live data. */
 function paintHome(g: Ctx, d: ScreenData): void {
+  if (d.screenOff) {
+    // Screen switched off from the wall status light: a dark panel with a faint glass sheen.
+    g.fillStyle = '#04070b'; g.fillRect(0, 0, W, H);
+    const sheen = g.createLinearGradient(0, 0, W, H);
+    sheen.addColorStop(0, 'rgba(30, 46, 66, 0.20)'); sheen.addColorStop(0.5, 'rgba(4, 7, 11, 0)'); sheen.addColorStop(1, 'rgba(20, 30, 44, 0.10)');
+    g.fillStyle = sheen; g.fillRect(0, 0, W, H);
+    return;
+  }
   // Same backdrop as .tab-body: deep blue, brighter at the top right.
   const grad = g.createLinearGradient(0, 0, W, H);
   grad.addColorStop(0, '#17304d'); grad.addColorStop(0.46, '#0d1a2b'); grad.addColorStop(1, '#08111c');
@@ -141,7 +171,8 @@ function paintHome(g: Ctx, d: ScreenData): void {
   ls(g, 0);
 
   // Lights-out warning after 22:00, as .tab-warn on the tablet home screen. The rows below move down to make room.
-  if (d.lightsOut) {
+  const lo = d.home.lightsOut;
+  if (lo) {
     const msg = 'LIGHTS OUT · A GUARD WHO SEES THE SCREEN WILL TAKE THE TABLET.';
     g.font = `600 10.5px ${FONT}`; ls(g, 0.9);
     const bw = g.measureText(msg).width + 30, bh = 24, by = 188;
@@ -152,24 +183,24 @@ function paintHome(g: Ctx, d: ScreenData): void {
     g.fillText(msg, PAD + 15, by + bh / 2 + 0.6);
     ls(g, 0);
   }
-  const sh = d.lightsOut ? 12 : 0;
+  const L = layout(lo ? 12 : 0);
 
   // Inmate services: 4 tiles in one row, with the same live sub line and tag as the tablet home screen.
+  g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillStyle = '#8fa6bd'; ls(g, 2); g.font = `700 11.5px ${FONT}`;
-  g.fillText('INMATE SERVICES', PAD, 216 + sh);
-  const g1 = 14, w1 = (W - PAD * 2 - g1 * 3) / 4, r1y = 228 + sh, r1h = 148;
+  g.fillText('INMATE SERVICES', PAD, L.services[0].y - 12);
   SERVICES.forEach((t, i) => {
-    let sub = t.sub, tag = '';
-    if (t.id === 'commissary') sub = d.preorders ? `${d.preorders} on pre-order` : 'Order window';
-    else if (t.id === 'mail') { sub = d.unread ? `${d.unread} unread` : 'Letters'; tag = d.unread ? `${d.unread} new` : ''; }
-    drawTile(g, t, PAD + i * (w1 + g1), r1y, w1, r1h, false, sub, tag);
+    const r = L.services[i]; const h = d.home.services[t.id];
+    drawTile(g, t, r.x, r.y, r.w, r.h, false, h?.sub || t.sub, h?.tag ?? '');
   });
 
   // Games: 5 tiles in one row, with an "In progress" tag for each saved unfinished game.
   g.fillStyle = '#8fa6bd'; ls(g, 2); g.font = `700 11.5px ${FONT}`;
-  g.fillText('GAMES', PAD, 410 + sh);
-  const g2 = 12, w2 = (W - PAD * 2 - g2 * 4) / 5, r2y = 422 + sh, r2h = 138;
-  GAMES.forEach((t, i) => drawTile(g, t, PAD + i * (w2 + g2), r2y, w2, r2h, true, t.sub, d.inProgress[t.id] ? 'In progress' : ''));
+  g.fillText('GAMES', PAD, L.games[0].y - 12);
+  GAMES.forEach((t, i) => {
+    const r = L.games[i];
+    drawTile(g, t, r.x, r.y, r.w, r.h, true, t.sub, d.home.inProgress[t.id] ? 'In progress' : '');
+  });
   ls(g, 0);
 
   // Footer: wall tablet tag and app count.
@@ -182,27 +213,86 @@ function paintHome(g: Ctx, d: ScreenData): void {
   ls(g, 0);
 }
 
-/** The live values the screen shows: the game clock, unread letters, pre-orders and saved games. */
+// ── Screen power state (saved with the character, so a dark screen stays dark) ──────────────────
+function screenIsOff(): boolean {
+  try { return tabletData().screenOff === true; } catch { return false; }
+}
+function setScreenOff(off: boolean): void {
+  try { const t = tabletData(); if (off) t.screenOff = true; else delete t.screenOff; tabletCommit(); } catch { /* not bound yet */ }
+}
+
+/** The live values the screen shows: the game clock, the home tile data and the power state. */
 function screenData(): ScreenData {
-  let clock = '', unread = 0, preorders = 0;
+  let clock = '';
   try { const gm = infoGame(); if (gm) clock = `Day ${gm.state.time.day} · ${formatTime(gm.state.time.minutes)}`; } catch { /* not bound yet */ }
-  try { unread = mailUnread(); preorders = getPreorder().length; } catch { /* not bound yet */ }
-  const inProgress: Record<string, boolean> = {};
-  for (const t of GAMES) { try { inProgress[t.id] = hasGame(t.id); } catch { inProgress[t.id] = false; } }
-  let lo = false;
-  try { lo = lightsOut(); } catch { /* not bound yet */ }
-  return { clock, unread, preorders, inProgress, lightsOut: lo };
+  return { clock, home: homeData(), screenOff: screenIsOff() };
 }
 
 /** Changes only when something the screen shows changes, so the canvas is not redrawn needlessly. */
 function screenKey(d: ScreenData): string {
-  return [d.clock, d.unread, d.preorders, d.lightsOut ? 'L' : '-', GAMES.map((t) => (d.inProgress[t.id] ? '1' : '0')).join('')].join('|');
+  const svc = SERVICES.map((t) => `${d.home.services[t.id]?.sub ?? ''}/${d.home.services[t.id]?.tag ?? ''}`).join(';');
+  const gm = GAMES.map((t) => (d.home.inProgress[t.id] ? '1' : '0')).join('');
+  return [d.clock, svc, gm, d.home.lightsOut ? 'L' : '-', d.screenOff ? 'O' : '-'].join('|');
 }
 
-/** Keep the interval of the latest wall tablet, so a rebuilt cell block does not leave old timers behind. */
-let liveTimer: number | null = null;
+// ── Aiming at a tile: prompt, interact key and click / tap ─────────────────────────────────────
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let screenMesh: THREE.Mesh | null = null;
+let tapBound = false;
 
-/** Add the wall tablet mesh and its interactable to the finished prison cell block. */
+function tileAtUV(u: number, v: number, sh: number): string | null {
+  const cx = u * W, cy = (1 - v) * H; const L = layout(sh);
+  for (const r of [...L.services, ...L.games]) if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) return r.id;
+  return null;
+}
+
+/** App id of the tile under the given screen point (0, 0 = centre, the crosshair), or null. */
+function tileAt(nx: number, ny: number): string | null {
+  const gm = infoGame(); const mesh = screenMesh; if (!gm || !mesh || !mesh.visible) return null;
+  try {
+    if (!gm.playing || gm.worldMode !== 'prison' || gm.ui.isModalOpen() || !atTabletSide() || !tabletUp()) return null;
+    const p = gm.playerPos; if (Math.hypot(p.x - WALL_X, p.z - TAB_Z) > REACH) return null;
+    raycaster.setFromCamera(ndc.set(nx, ny), gm.engine.camera);
+    const hit = raycaster.intersectObject(mesh, false)[0];
+    if (!hit || !hit.uv) return null;
+    return tileAtUV(hit.uv.x, hit.uv.y, lightsOut() ? 12 : 0);
+  } catch { return null; }
+}
+const aimedTile = (): string | null => tileAt(0, 0);
+
+/** One-time window listeners: a locked left click on a tile opens the app (not a punch); a short tap does too. */
+function bindTap(): void {
+  if (tapBound) return; tapBound = true;
+  window.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const gm = infoGame(); const canvas = gm?.engine.renderer.domElement; if (!gm || !canvas || e.target !== canvas) return;
+    if (document.pointerLockElement !== canvas) return;
+    const id = aimedTile(); if (!id) return;
+    e.preventDefault(); e.stopPropagation();
+    openTablet({ app: id });
+  }, true);
+  let start: { id: number; x: number; y: number; t: number } | null = null;
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const el = e.target as HTMLElement | null; if (!el || (el.id !== 'touch-look' && el.id !== 'game-canvas')) return;
+    start = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+  }, true);
+  window.addEventListener('pointerup', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const s = start; start = null;
+    if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12 || performance.now() - s.t > 450) return;
+    const id = tileAt((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+    if (id) openTablet({ app: id });
+  }, true);
+  window.addEventListener('pointercancel', () => { start = null; }, true);
+}
+
+/** Keep the timers of the latest wall tablet, so a rebuilt cell block does not leave old ones behind. */
+let liveTimer: number | null = null;
+let liveRaf: number | null = null;
+
+/** Add the wall tablet mesh and its interactables to the finished prison cell block. */
 export function addCellTablet(mode: ModeData): void {
   const root = mode.root;
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.5, metalness: 0.35 });
@@ -218,8 +308,20 @@ export function addCellTablet(mode: ModeData): void {
   const ctx = canvas.getContext('2d')!;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const screenMat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.09, roughness: 0.3, metalness: 0 });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.40), screenMat);
+  screen.rotation.y = Math.PI / 2; screen.position.set(WALL_X + 0.012, TAB_Y, TAB_Z);
+  add(screen);
+  screenMesh = screen;
+  bindTap();
+
   let lastKey = '';
   const refresh = (): void => {
+    if (document.hidden) return;
+    const gm = infoGame();
+    if (!gm || !gm.playing || gm.ui.isModalOpen() || gm.worldMode !== 'prison') return;
+    if (!screen.visible) return; // not on the cell side, or the tablet is confiscated today
+    const p = gm.playerPos; if (Math.hypot(p.x - WALL_X, p.z - TAB_Z) > 10) return; // far away: nothing to see
     let d: ScreenData;
     try { d = screenData(); } catch { return; }
     const key = screenKey(d);
@@ -231,20 +333,68 @@ export function addCellTablet(mode: ModeData): void {
   refresh();
   if (liveTimer !== null) window.clearInterval(liveTimer);
   liveTimer = window.setInterval(refresh, 500);
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.64, 0.40),
-    new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.85, roughness: 0.3, metalness: 0 }),
-  );
-  screen.rotation.y = Math.PI / 2; screen.position.set(WALL_X + 0.012, TAB_Y, TAB_Z);
-  add(screen);
-  // status light and a cable conduit down to the floor
-  add(boxMesh(0.01, 0.022, 0.022, WALL_X + 0.0, TAB_Y - 0.225, TAB_Z + 0.31, new THREE.MeshStandardMaterial({ color: 0x57d08a, emissive: 0x57d08a, emissiveIntensity: 1.2 }), false));
+
+  // status light: green when the screen is on, dark when it is switched off. It is also the power switch.
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x57d08a, emissive: 0x57d08a, emissiveIntensity: 1.2 });
+  add(boxMesh(0.01, 0.022, 0.022, WALL_X + 0.0, TAB_Y - 0.225, TAB_Z + 0.31, ledMat, false));
   add(boxMesh(0.035, 1.12, 0.05, WALL_X - 0.02, 0.6, TAB_Z + 0.32, trimMat, false));
-  // one interactable, only on the cell side of the wall. When guards confiscate the tablet for the
-  // day, the wall mount is empty and there is no prompt.
+
+  // Brightness: the screen sleeps when you are away, wakes with a short flicker when you stand at it,
+  // is dimmer in daylight and brighter after lights out, where it also casts a small glow into the cell.
+  let awake = 0, flicker = 0, wasNear = false, lastNow = 0, glow: THREE.PointLight | null = null;
+  if (liveRaf !== null) window.cancelAnimationFrame(liveRaf);
+  const loop = (now: number): void => {
+    liveRaf = window.requestAnimationFrame(loop);
+    const dt = Math.min(0.1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
+    const gm = infoGame(); const lo = lightsOut(); const off = screenIsOff();
+    const inPrison = !!gm && gm.playing && !document.hidden && gm.worldMode === 'prison' && screen.visible;
+    let near = false;
+    if (inPrison && !off) { const p = gm!.playerPos; near = Math.hypot(p.x - WALL_X, p.z - TAB_Z) < 4.2; }
+    if (near && !wasNear) flicker = 0.16;
+    wasNear = near;
+    awake += ((near ? 1 : 0) - awake) * Math.min(1, dt * 9);
+    if (flicker > 0) flicker = Math.max(0, flicker - dt);
+    // Wake flicker pattern: dim, dark, bright, dim, full.
+    let fm = 1;
+    if (flicker > 0) { const e = 0.16 - flicker; fm = e < 0.035 ? 0.5 : e < 0.07 ? 0.12 : e < 0.1 ? 0.85 : e < 0.13 ? 0.3 : 1; }
+    const pulse = 0.97 + 0.03 * Math.sin(now * 0.0022);
+    const full = (lo ? 1.08 : 0.62) * pulse;
+    const idle = off ? 0.02 : 0.09;
+    const intensity = (idle + (full - idle) * awake) * fm;
+    if (Math.abs(screenMat.emissiveIntensity - intensity) > 0.002) screenMat.emissiveIntensity = intensity;
+    ledMat.emissiveIntensity = off ? 0.04 : 1.2;
+    if (lo && inPrison && !off && !gm?.engine.settings.lowMemory) {
+      if (!glow) { glow = new THREE.PointLight(0x9fc4ff, 0, 3.0, 2); glow.position.set(WALL_X + 0.35, TAB_Y, TAB_Z); root.add(glow); }
+      const target = awake > 0.02 ? (0.45 + 0.75 * awake) * pulse : 0;
+      glow.intensity += (target - glow.intensity) * Math.min(1, dt * 6);
+    } else if (glow && glow.intensity > 0.001) {
+      glow.intensity += (0 - glow.intensity) * Math.min(1, dt * 6);
+    }
+  };
+  liveRaf = window.requestAnimationFrame(loop);
+
+  // One interactable on the cell side of the wall. Aim at a tile to open that app; the label shows it.
+  // When guards confiscate the tablet for the day, the wall mount is empty and there is no prompt.
   mode.interactables.push({
-    id: 'cell_tablet', label: 'Wall tablet', pos: new THREE.Vector3(WALL_X + 0.5, 1.1, TAB_Z), radius: 2.1,
+    id: 'cell_tablet', get label() { const id = aimedTile(); return id ? 'Open ' + TILE_NAME[id] : 'Wall tablet'; },
+    pos: new THREE.Vector3(WALL_X + 0.5, 1.1, TAB_Z), radius: 2.1,
     active: () => { const up = atTabletSide() && tabletUp(); for (const m of parts) m.visible = up; return up; },
-    action: () => openTablet(),
+    action: () => openTablet({ app: aimedTile() ?? undefined }),
+  });
+  // Empty mount: tell the player why the tablet is missing and when it comes back.
+  mode.interactables.push({
+    id: 'cell_tablet_mount', label: 'Empty wall mount', pos: new THREE.Vector3(WALL_X + 0.5, 1.1, TAB_Z), radius: 1.9,
+    active: () => atTabletSide() && !tabletUp(),
+    action: () => { try { infoGame()?.ui.toast(lostReason() || 'The wall tablet is gone. It is back tomorrow.', 'info'); } catch { /* no UI yet */ } },
+  });
+  // The status light doubles as the screen's power switch (stand by the light at the right edge of the tablet).
+  mode.interactables.push({
+    id: 'cell_tablet_power', get label() { return screenIsOff() ? 'Wall tablet screen: off — switch on' : 'Wall tablet screen: on — switch off'; },
+    pos: new THREE.Vector3(WALL_X + 0.5, 1.2, TAB_Z + 0.31), radius: 1.3,
+    active: () => atTabletSide() && tabletUp(),
+    action: () => {
+      const off = !screenIsOff(); setScreenOff(off);
+      try { infoGame()?.ui.toast(off ? 'The wall screen goes dark for the night.' : 'The wall screen wakes.', 'info'); } catch { /* no UI yet */ }
+    },
   });
 }

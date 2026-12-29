@@ -11,10 +11,11 @@ import { mountSpades } from './tabletSpades';
 import { mountChess } from './tabletChess';
 import { mountDraughts } from './tabletDraughts';
 import { mountDice } from './tabletDice';
-import { bindInfo, mailUnread, mountLedger, mountMail, mountSchedule } from './tabletInfo';
+import { bindInfo, mountLedger, mountMail, mountSchedule } from './tabletInfo';
 import { bindShop, getPreorder, mountShutter, setPreorder, type PreItem } from './tabletShop';
-import { bindTablet, clearAllGames, hasGame } from './tabletSave';
-import { bindLife, expireLoss, lightsOut, openingRisk, tabletLost } from './tabletLife';
+import { bindTablet, clearAllGames } from './tabletSave';
+import { bindLife, expireLoss, openingRisk, tabletLost } from './tabletLife';
+import { homeData } from './tabletHome';
 import { bindMatch } from './tabletMatch';
 import './tablet.css';
 import './tabletExtra.css';
@@ -67,7 +68,7 @@ const clock = (g: Game): string => { try { return `Day ${g.state.time.day} · ${
 interface TabletGame { openCommissary?: (fb?: string) => void; commissaryCode?: (raw: string) => string | null; buyCommissary?: (id: string) => void; }
 
 /** Open the wall tablet. `start` jumps straight to an app (used after a cheat code ran). */
-export function openTablet(start: { app?: 'commissary'; note?: string } = {}): void {
+export function openTablet(start: { app?: string; note?: string } = {}): void {
   const g = gameRef; if (!g || !g.playing || !g.ui) return;
   const ui = g.ui; const root = ui.modalRoot; if (!root) return;
   const gm = g as unknown as TabletGame;
@@ -90,14 +91,11 @@ export function openTablet(start: { app?: 'commissary'; note?: string } = {}): v
 
   const home = (): void => {
     body.scrollTop = 0;
-    const pre = getPreorder().length; const unread = mailUnread();
-    const services = SERVICES.map((a) => {
-      if (a.id === 'commissary') return tile(a, pre ? `${pre} on pre-order` : 'Order window', '');
-      if (a.id === 'mail') return tile(a, unread ? `${unread} unread` : 'Letters', unread ? `${unread} new` : '');
-      return tile(a, a.id === 'ledger' ? 'Trust account' : 'Hours & count', '');
-    }).join('');
-    const games = GAMES.map((a) => tile(a, a.sub, hasGame(a.id) ? 'In progress' : '')).join('');
-    const warn = lightsOut() ? '<div class="tab-warn">Lights out. A guard who sees the screen will take the tablet.</div>' : '';
+    // Same live tile text as the 3D wall screen (tablet3d.ts): both read it from tabletHome.ts.
+    const hd = homeData();
+    const services = SERVICES.map((a) => tile(a, hd.services[a.id]?.sub ?? '', hd.services[a.id]?.tag ?? '')).join('');
+    const games = GAMES.map((a) => tile(a, a.sub, hd.inProgress[a.id] ? 'In progress' : '')).join('');
+    const warn = hd.lightsOut ? '<div class="tab-warn">Lights out. A guard who sees the screen will take the tablet.</div>' : '';
     const arm = resetArmed && Date.now() - resetAt < 5000;
     body.innerHTML = `<div class="tab-home">
       <div class="tab-wall">
@@ -145,6 +143,20 @@ export function openTablet(start: { app?: 'commissary'; note?: string } = {}): v
     });
   };
 
+  // Open one app by its id. Used by the home tile buttons and by the 3D wall screen, which opens the
+  // app of the tile the player aims at or taps.
+  const openApp = (app: string | undefined): void => {
+    if (app === 'commissary') commissaryApp();
+    else if (app === 'mail') mountMail(body, home);
+    else if (app === 'ledger') mountLedger(body, home);
+    else if (app === 'schedule') mountSchedule(body, home);
+    else if (app === 'solitaire') mountSolitaire(body, home);
+    else if (app === 'spades') mountSpades(body, home);
+    else if (app === 'chess') mountChess(body, home);
+    else if (app === 'draughts') mountDraughts(body, home);
+    else if (app === 'dice') mountDice(body, home);
+  };
+
   body.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
     if (el.closest('[data-reset]')) {
@@ -155,17 +167,8 @@ export function openTablet(start: { app?: 'commissary'; note?: string } = {}): v
       return;
     }
     const t = el.closest<HTMLElement>('[data-app]'); if (!t) return;
-    const app = t.dataset.app;
-    if (app === 'commissary') commissaryApp();
-    else if (app === 'mail') mountMail(body, home);
-    else if (app === 'ledger') mountLedger(body, home);
-    else if (app === 'schedule') mountSchedule(body, home);
-    else if (app === 'solitaire') mountSolitaire(body, home);
-    else if (app === 'spades') mountSpades(body, home);
-    else if (app === 'chess') mountChess(body, home);
-    else if (app === 'draughts') mountDraughts(body, home);
-    else if (app === 'dice') mountDice(body, home);
+    openApp(t.dataset.app);
   });
 
-  if (start.app === 'commissary') commissaryApp(start.note ?? ''); else home();
+  if (start.app === 'commissary') commissaryApp(start.note ?? ''); else if (start.app) openApp(start.app); else home();
 }
