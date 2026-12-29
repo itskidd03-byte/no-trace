@@ -6,3 +6,4 @@ public/icons/
 .DS_Store
 .env
 .env.*
+public/models/characters-opt/
