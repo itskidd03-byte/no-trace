@@ -8,6 +8,7 @@ const RANGES: Record<string, { title: string; ids: string[] }> = {
   second_thread: { title: 'Good clothes, second hand', ids: ['casual', 'workwear'] },
   kickstart_street: { title: 'Wear the block', ids: ['street', 'coat', 'workwear'] },
   verano_formal: { title: 'Dress for the room you want', ids: ['business', 'coat', 'luxury'] },
+  eastgate_threads: { title: 'Everyday clothes for the east side', ids: ['casual', 'workwear', 'street', 'coat'] },
 };
 
 export function installClothingStores(game: Game): void {
