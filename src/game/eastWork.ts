@@ -27,7 +27,16 @@ export function installEastWork(g: any): void {
     desk.add(boxMesh(1.7, 0.08, 0.75, 0, 0.86, 0, wood)); desk.add(boxMesh(1.5, 0.82, 0.1, 0, 0.43, 0.3, steel));
     desk.add(boxMesh(0.34, 0.04, 0.26, 0.45, 0.92, 0.02, std(0xe8e2d4, 0.7), false)); desk.add(boxMesh(0.06, 0.16, 0.06, 0.54, 1.0, 0.16, std(0x2c3238, 0.6), false));
     addCollider(rt.colliders, x - 0.9, x + 0.9, z - 0.42, z + 0.38, { cam: false });
-    rt.interactables.push({ id: 'east_staff_desk', label: 'Staff desk: ' + jd.title, pos: new THREE.Vector3(x, 1.1, z + 0.9), radius: 2.4, action: () => { void bld; } });
+    rt.interactables.push({
+      id: 'east_staff_desk', label: 'Staff desk: ' + jd.title, pos: new THREE.Vector3(x, 1.1, z + 0.9), radius: 2.4,
+      action: () => {
+        const html = '<p>A staff notice on the desk at <strong>' + bld.name + '</strong> lists one open post.</p><p><strong>' + jd.title + '</strong>: $' + jd.wage + ' an hour, 4-hour shifts.</p>';
+        g.ui.openChoiceModal({ kicker: 'Staff desk', title: bld.name, html, choices: [
+          { label: 'Sign up: ' + jd.title, primary: true, action: () => { g.ui.toast('TODO', 'info'); } },
+          { label: 'Not today', action: () => g.ui.closeModal() },
+        ] });
+      },
+    });
   };
   let lastRt: any = null;
   const tick = (): void => {
