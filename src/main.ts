@@ -18,6 +18,10 @@ import { installHomeLife } from './game/homeLife';
 import { installStreetLife } from './game/streetLife';
 import { installCheatCodes } from './game/cheatCodes';
 import { installCheatCerts } from './game/cheatCerts';
+import { installMinimap } from './game/minimap';
+import { installAimHold } from './game/aimHold';
+import { installWardrobe } from './game/wardrobe';
+import { installRoadRaids } from './game/roadRaids';
 import { installTablet } from './game/tablet';
 
 function hideBootScreen(): void {
@@ -54,6 +58,10 @@ async function boot(): Promise<void> {
     installStreetLife(game);
     installCheatCodes(game);
     installCheatCerts(game);
+    installMinimap(game);
+    installAimHold(game);
+    installWardrobe(game);
+    installRoadRaids(game);
     installTablet(game);
     mountInstallButton();
     mountUpdateButton();
