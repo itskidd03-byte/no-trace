@@ -28,6 +28,7 @@ import { installRobbery } from './game/robbery';
 import { installRobShops } from './game/robShops';
 import { installRobDialogue } from './game/robDialogue';
 import { installTablet } from './game/tablet';
+import { installCameraSmooth } from './game/cameraSmooth';
 
 function hideBootScreen(): void {
   const boot = document.getElementById('boot-screen');
@@ -58,6 +59,7 @@ async function boot(): Promise<void> {
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
     installPlayerModel(game);
+    installCameraSmooth(game);
     installCombat(game);
     installHomeLife(game);
     installStreetLife(game);
