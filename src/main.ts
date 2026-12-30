@@ -33,6 +33,10 @@ import { installRobShops } from './game/robShops';
 import { installRobDialogue } from './game/robDialogue';
 import { installTablet } from './game/tablet';
 import { installCameraSmooth } from './game/cameraSmooth';
+import { installNewHouses } from './game/newHouses';
+import { installAtmWithdraw } from './game/atmWithdraw';
+import { installBusinessAtm } from './game/businessAtm';
+import { installEstateMap } from './game/estateMap';
 
 function hideBootScreen(): void {
   const boot = document.getElementById('boot-screen');
@@ -78,6 +82,10 @@ async function boot(): Promise<void> {
     installWardrobe(game);
     installRoadRaids(game);
     installBankAtm(game);
+    installAtmWithdraw(game);
+    installBusinessAtm(game);
+    installEstateMap(game);
+    installNewHouses(game);
     installBankRob(game);
     installRobbery(game);
     installRobShops(game);
