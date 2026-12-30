@@ -37,6 +37,13 @@ import { installNewHouses } from './game/newHouses';
 import { installAtmWithdraw } from './game/atmWithdraw';
 import { installBusinessAtm } from './game/businessAtm';
 import { installEstateMap } from './game/estateMap';
+import { installNewStores } from './game/newStores';
+import { installClothingStores } from './game/clothingStores';
+import { installAutoDealers } from './game/autoDealers';
+import { installArmoryShops } from './game/armoryShops';
+import { installStoreMap } from './game/storeMap';
+import { installBizStaff } from './game/bizStaff';
+import { installBizGm } from './game/bizGm';
 
 function hideBootScreen(): void {
   const boot = document.getElementById('boot-screen');
@@ -86,6 +93,13 @@ async function boot(): Promise<void> {
     installBusinessAtm(game);
     installEstateMap(game);
     installNewHouses(game);
+    installNewStores(game);
+    installClothingStores(game);
+    installAutoDealers(game);
+    installArmoryShops(game);
+    installStoreMap(game);
+    installBizStaff(game);
+    installBizGm(game);
     installBankRob(game);
     installRobbery(game);
     installRobShops(game);
