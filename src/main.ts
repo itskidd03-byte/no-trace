@@ -22,6 +22,11 @@ import { installMinimap } from './game/minimap';
 import { installAimHold } from './game/aimHold';
 import { installWardrobe } from './game/wardrobe';
 import { installRoadRaids } from './game/roadRaids';
+import { installBankAtm } from './game/bankAtm';
+import { installBankRob } from './game/bankRob';
+import { installRobbery } from './game/robbery';
+import { installRobShops } from './game/robShops';
+import { installRobDialogue } from './game/robDialogue';
 import { installTablet } from './game/tablet';
 
 function hideBootScreen(): void {
@@ -62,6 +67,11 @@ async function boot(): Promise<void> {
     installAimHold(game);
     installWardrobe(game);
     installRoadRaids(game);
+    installBankAtm(game);
+    installBankRob(game);
+    installRobbery(game);
+    installRobShops(game);
+    installRobDialogue(game);
     installTablet(game);
     mountInstallButton();
     mountUpdateButton();
