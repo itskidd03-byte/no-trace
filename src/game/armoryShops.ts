@@ -9,6 +9,7 @@ const COUNTERS: Record<string, { ids: string[] }> = {
   alder_armory: { ids: ['taser', 'stun_baton', 'baton', 'vest'] },
   ironworks_surplus: { ids: ['crowbar', 'tire_iron', 'pipe', 'heavy_coat', 'riot_shield'] },
   dockside_security: { ids: ['stun_baton', 'taser', 'riot_shield', 'vest', 'heavy_coat'] },
+  eastgate_outfitters: { ids: ['taser', 'stun_baton', 'vest', 'pipe'] },
 };
 
 export function installArmoryShops(game: Game): void {
