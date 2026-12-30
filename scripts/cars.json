@@ -1,0 +1,85 @@
+{
+ "source": "https://raw.githubusercontent.com/kayquer/rally-cars-low-poly-3d-models/8cfbbb49c0f230852fe197ba0ae6ce880e5bd277/models/",
+ "files": {
+  "vehicles/rally_sedan_candeia.glb": [
+   "rally_sedan_candeia.glb",
+   231104,
+   "6f9bf81e96eea1cf53ad6ff5bf8fa3dddf4734a7f9cccafac3e5dc382b033102"
+  ],
+  "vehicles/rally_suv_cateto.glb": [
+   "rally_suv_cateto.glb",
+   204352,
+   "4a4d75564e340fd5c628948c849eb06ce1211f6e388abbcc4a0cdeb369fd8439"
+  ],
+  "vehicles/rally_suv_macuco.glb": [
+   "rally_suv_macuco.glb",
+   208008,
+   "8f7e5bfe7ca9db6c54c78c0477a4de3e97034097613887002017e5a15ebcdef5"
+  ],
+  "vehicles/rally_suv_caparao.glb": [
+   "rally_suv_caparao.glb",
+   235064,
+   "d7d1226466398ed992f4d3d7f45065181a4388e9a945b169d99fa7a1421e87b8"
+  ],
+  "vehicles/rally_suv_boreal.glb": [
+   "rally_suv_boreal.glb",
+   243204,
+   "333de33965decaf00ef0ef6e6fdec97cbf88c3e1d6ae8e296d695d5af15b9bfe"
+  ],
+  "vehicles/rally_suv_pamonha.glb": [
+   "rally_suv_pamonha.glb",
+   232608,
+   "c124c35e4d87ca0292c7b033e2fdc78f8a36c97b0be7cda2b0e2927e9eb4c36d"
+  ],
+  "vehicles/rally_pickup_riacho.glb": [
+   "rally_pickup_riacho.glb",
+   171208,
+   "ddafb8adec7422926ab9166faa1efa1854f907d5f1c716256c31285dbceca0e4"
+  ],
+  "vehicles/rally_pickup_lenha.glb": [
+   "rally_pickup_lenha.glb",
+   184052,
+   "cf09d546fd6fe1ec7bb0eed84ac643c70a4ea5290827281f9d34ea16e79dcd2b"
+  ],
+  "vehicles/rally_pickup_jangada.glb": [
+   "rally_pickup_jangada.glb",
+   218804,
+   "5b70f2dc9299b622437ed5514a6caba5a9dcde496bdbf89c02739367070125b4"
+  ],
+  "vehicles/rally_pickup_ravina.glb": [
+   "rally_pickup_ravina.glb",
+   229044,
+   "daaffadb8130e3fcfea873b99551d46c04d2030e0931ac6c72c5f99dbc03cba2"
+  ],
+  "vehicles/rally_truck_brutamontes.glb": [
+   "rally_truck_brutamontes.glb",
+   190420,
+   "ab12c39c161c755d31c035c64bf2da7dafbc60b7a987e739959bfd408e5b0c07"
+  ],
+  "vehicles/rally_coupe_lampiao.glb": [
+   "rally_coupe_lampiao.glb",
+   198100,
+   "cf691b55cecb042b5ab55d14598721d3e4beb2c9ed937a0a8dd7199880f142e4"
+  ],
+  "vehicles/rally_convertible_fornalha.glb": [
+   "rally_convertible_fornalha.glb",
+   185776,
+   "a1984bc2868bf71e0d30d8ffc049e527600829f0eccd9eaba4711671bb500c20"
+  ],
+  "vehicles/rally_exotic_vibora.glb": [
+   "rally_exotic_vibora.glb",
+   209996,
+   "7bb19602ffd308b121e96c26627729ab0588bb3172465b110ff3b60bb0d1f032"
+  ],
+  "vehicles/rally_hatchback_rojao.glb": [
+   "rally_hatchback_rojao.glb",
+   219100,
+   "991fad4528ae178f26edd8745c6bfcab64bbd8dcbf783c1a7f9138f30845c46f"
+  ],
+  "vehicles/rally_van_cafune.glb": [
+   "rally_van_cafune.glb",
+   208584,
+   "3e8599a9161cccc3f1893e584ece370b9044a65255c0bb4e06e84bfe85510464"
+  ]
+ }
+}
