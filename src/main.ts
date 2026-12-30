@@ -17,6 +17,7 @@ import { installCombat } from './game/combatSystem';
 import { installHomeLife } from './game/homeLife';
 import { installStreetLife } from './game/streetLife';
 import { installCheatCodes } from './game/cheatCodes';
+import { installCheatCerts } from './game/cheatCerts';
 import { installTablet } from './game/tablet';
 
 function hideBootScreen(): void {
@@ -52,6 +53,7 @@ async function boot(): Promise<void> {
     installHomeLife(game);
     installStreetLife(game);
     installCheatCodes(game);
+    installCheatCerts(game);
     installTablet(game);
     mountInstallButton();
     mountUpdateButton();
