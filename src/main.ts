@@ -44,6 +44,9 @@ import { installArmoryShops } from './game/armoryShops';
 import { installStoreMap } from './game/storeMap';
 import { installBizStaff } from './game/bizStaff';
 import { installBizGm } from './game/bizGm';
+import { installEastDistrict } from './game/eastDistrict';
+import { installHomeLook } from './game/homeLook';
+import { installBizLook } from './game/bizLook';
 
 function hideBootScreen(): void {
   const boot = document.getElementById('boot-screen');
@@ -100,6 +103,9 @@ async function boot(): Promise<void> {
     installStoreMap(game);
     installBizStaff(game);
     installBizGm(game);
+    installEastDistrict(game);
+    installHomeLook(game);
+    installBizLook(game);
     installBankRob(game);
     installRobbery(game);
     installRobShops(game);
