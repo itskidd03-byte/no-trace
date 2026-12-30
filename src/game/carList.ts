@@ -16,7 +16,7 @@ export const CAR_TYPES: CarTypeDef[] = [
   { id: 'sports', label: 'Sports car', speed: 40, fuelUse: 0.036, halfW: 1.0, halfL: 2.2, lights: [[-0.58, 0.66], [0.58, 0.66]] },
 ];
 
-export interface CarModel {
+interface CarModel {
   /** GLB file name (models/vehicles/<id>.glb). */
   id: string;
   name: string;
@@ -59,11 +59,6 @@ export const CAR_MODELS: CarModel[] = [
 
 export const CAR_TYPE_BY_ID: Record<CarType, CarTypeDef> = Object.fromEntries(CAR_TYPES.map((t) => [t.id, t])) as Record<CarType, CarTypeDef>;
 export const CAR_MODEL_BY_ID: Record<string, CarModel> = Object.fromEntries(CAR_MODELS.map((m) => [m.id, m]));
-
-/** Models of one type, in list order. */
-export function carModelsOfType(type: CarType): CarModel[] {
-  return CAR_MODELS.filter((m) => m.type === type);
-}
 
 /** Every model including the extra non-car kinds sold at some dealers (bicycle, motorcycle). */
 export const DEALER_EXTRAS: string[] = ['bicycle', 'motorcycle'];
