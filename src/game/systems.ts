@@ -1,6 +1,7 @@
 import { BUSINESS_TYPES, BUILDING_BY_ID, CLIENT_NAMES, COMPANY_NAME_A, COMPANY_NAME_B, EMPLOYEE_NAMES, EMPLOYEE_TRAITS, FURNITURE, ITEM_DEFS, NPCS, NPC_BY_ID, VEHICLE_CATALOG } from './data';
 import { addItem, countItem, pushLog, removeItem } from './state';
 import type { BusinessState, BusinessTypeDef, CrimeRecord, Employee, GameState, OwnedVehicle } from './types';
+import { CAR_MODEL_BY_ID } from './carList';
 
 export function bizType(biz: BusinessState): BusinessTypeDef {
   return BUSINESS_TYPES.find((t) => t.id === biz.type) ?? BUSINESS_TYPES[0];
@@ -155,8 +156,15 @@ export function businessNameSuggestion(type: string, state: GameState): string {
 }
 
 export function ownedVehicleName(v: OwnedVehicle): string {
+  const m = (v as { model?: string }).model;
   const d = VEHICLE_CATALOG.find((c) => c.kind === v.kind);
-  return v.name || d?.name || 'Vehicle';
+  return v.name || (m ? CAR_MODEL_BY_ID[m]?.name : '') || d?.name || 'Vehicle';
+}
+
+/** What one owned vehicle adds to net worth: the price of the model it was bought as, or 900 for other vehicles. */
+export function ownedVehicleValue(v: OwnedVehicle): number {
+  const m = (v as { model?: string }).model;
+  return (m && CAR_MODEL_BY_ID[m]?.price) || 900;
 }
 
 // ── Crime & justice ─────────────────────────────────────────────────────
@@ -207,7 +215,7 @@ export function netWorth(state: GameState): number {
   let worth = state.player.cash + state.player.bank - state.player.debt;
   for (const p of state.properties) if (p.mode === 'owned') worth += p.purchasePrice;
   worth += state.businesses.reduce((s, b) => s + b.capital + b.inventory * bizType(b).unitCost, 0);
-  worth += state.vehicles.length * 900;
+  worth += state.vehicles.reduce((n, v) => n + ownedVehicleValue(v), 0);
   return worth;
 }
 
