@@ -56,8 +56,20 @@ function getBeamGeo(): THREE.BufferGeometry {
   geo.translate(0, -3.25, 0); geo.rotateX(-Math.PI / 2); beamGeo = geo; return geo;
 }
 
-/** Fresh mesh of one library car, scaled evenly to the footprint of its type, facing +Z. */
-export function createCarModelMesh(id: string): VehicleMesh | null {
+/** Colour multiply for the body material: paint tint times a dirt tint that grows with damage (0..100). */
+function bodyTint(paint: string | undefined, damage: number): THREE.Color | null {
+  const p = new THREE.Color(paint || '#ffffff');
+  const d = Math.max(0, Math.min(1, (damage - 35) / 65)) * 0.6;
+  const dirt = new THREE.Color(0.42, 0.35, 0.27);
+  const out = new THREE.Color(p.r * (1 - d) + dirt.r * d, p.g * (1 - d) + dirt.g * d, p.b * (1 - d) + dirt.b * d);
+  return out.r > 0.995 && out.g > 0.995 && out.b > 0.995 ? null : out;
+}
+
+/**
+ * Fresh mesh of one library car, scaled evenly to the footprint of its type, facing +Z.
+ * `paint` is a CarPaint tint (default stock); `damage` (0..100) turns the body dirty and dull.
+ */
+export function createCarModelMesh(id: string, paint?: string, damage = 0): VehicleMesh | null {
   const model = CAR_MODELS.find((m) => m.id === id); if (!model) return null;
   const proto = protos.get(id); if (!proto) return null;
   const t: CarTypeDef = CAR_TYPE_BY_ID[model.type];
@@ -66,6 +78,19 @@ export function createCarModelMesh(id: string): VehicleMesh | null {
   const k = Math.min((t.halfL * 2) / Math.max(0.5, size.z), (t.halfW * 2 + 0.26) / Math.max(0.5, size.x));
   const inner = proto.scene.clone(true);
   inner.scale.setScalar(k); inner.position.set(-cx * k, -proto.box.min.y * k, -cz * k);
+  // Paint and dirt: clone the body material (clones share materials) and multiply its colour.
+  const tint = bodyTint(paint, damage);
+  if (tint) {
+    inner.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const apply = (mat: THREE.Material): THREE.Material => {
+        const sm = mat as THREE.MeshStandardMaterial;
+        if (sm.name !== 'Body' || !sm.map) return mat;
+        const c = sm.clone() as THREE.MeshStandardMaterial; c.color.copy(tint); c.roughness = Math.min(1, (c.roughness ?? 0.6) + damage / 400); c.needsUpdate = true; return c;
+      };
+      m.material = Array.isArray(m.material) ? m.material.map(apply) : apply(m.material);
+    });
+  }
   const body = new THREE.Group(); body.name = 'car-body-' + id; body.add(inner);
   const group = new THREE.Group(); group.name = 'nt:car_' + id; group.add(body);
 
