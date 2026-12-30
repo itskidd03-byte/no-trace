@@ -50,6 +50,8 @@ import { installCarDrive } from './game/carDrive';
 import { installCarStreet } from './game/carStreet';
 import { installCarTestDrive } from './game/carTestDrive';
 import { installCarTrunk } from './game/carTrunk';
+import { installPropertyDeal } from './game/propertyDeal';
+import { installHomeComputer } from './game/homeComputer';
 import { installArmoryShops } from './game/armoryShops';
 import { installStoreMap } from './game/storeMap';
 import { installBizStaff } from './game/bizStaff';
@@ -129,6 +131,8 @@ async function boot(): Promise<void> {
     installRobShops(game);
     installRobDialogue(game);
     installTablet(game);
+    installPropertyDeal(game);
+    installHomeComputer(game);
     mountInstallButton();
     mountUpdateButton();
     hideBootScreen();
