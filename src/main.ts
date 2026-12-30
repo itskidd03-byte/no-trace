@@ -17,6 +17,8 @@ import { installCombat } from './game/combatSystem';
 import { installHomeLife } from './game/homeLife';
 import { installStreetLife } from './game/streetLife';
 import { installWalkerUnstick } from './game/walkerUnstick';
+import { installPersonSystem } from './game/personSystem';
+import { installPersonUi } from './game/personUi';
 import { installCheatCodes } from './game/cheatCodes';
 import { installCheatCerts } from './game/cheatCerts';
 import { installMinimap } from './game/minimap';
@@ -65,6 +67,8 @@ async function boot(): Promise<void> {
     installHomeLife(game);
     installStreetLife(game);
     installWalkerUnstick(game);
+    installPersonSystem(game);
+    installPersonUi(game);
     installCheatCodes(game);
     installCheatCerts(game);
     installMinimap(game);
