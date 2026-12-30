@@ -23,7 +23,7 @@ export function installStoreMap(game: Game): void {
       `<span class="v" ${rowEnd}><span class="muted">${esc(b.blurb)}</span><button class="btn sm" data-pin-store="${esc(b.id)}">Pin on map</button></span></div>`).join('');
     const card = document.createElement('div');
     card.className = 'card store-map'; card.style.marginTop = '10px';
-    card.innerHTML = `<h4>Shops, dealers &amp; armories</h4><div class="hint">Northgate Row, on the north edge of the city. Pin a shop to mark it with a cyan diamond on the map.</div><div style="max-height:220px;overflow:auto">${rows}</div>`;
+    card.innerHTML = `<h4>Shops, dealers &amp; armories</h4><div class="hint">Northgate Row, on the north edge of the city, and Eastgate Row just to its east. Pin a shop to mark it with a cyan diamond on the map.</div><div style="max-height:220px;overflow:auto">${rows}</div>`;
     body.appendChild(card);
     card.addEventListener('click', (ev) => {
       const t = ev.target as HTMLElement | null; const btn = t?.closest?.('[data-pin-store]') as HTMLElement | null; if (!btn) return;
