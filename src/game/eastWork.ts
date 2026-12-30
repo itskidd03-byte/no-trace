@@ -30,9 +30,14 @@ export function installEastWork(g: any): void {
     rt.interactables.push({
       id: 'east_staff_desk', label: 'Staff desk: ' + jd.title, pos: new THREE.Vector3(x, 1.1, z + 0.9), radius: 2.4,
       action: () => {
+        const s = g.state;
         const html = '<p>A staff notice on the desk at <strong>' + bld.name + '</strong> lists one open post.</p><p><strong>' + jd.title + '</strong>: $' + jd.wage + ' an hour, 4-hour shifts.</p>';
         g.ui.openChoiceModal({ kicker: 'Staff desk', title: bld.name, html, choices: [
-          { label: 'Sign up: ' + jd.title, primary: true, action: () => { g.ui.toast('TODO', 'info'); } },
+          { label: 'Sign up: ' + jd.title, primary: true, action: () => {
+            if (s.jobs[bid]) { g.ui.toast('You already work here.', 'info'); return; }
+            s.jobs[bid] = { placeId: bid, title: jd.title, wage: jd.wage, shiftHours: 4, startedDay: s.time.day };
+            g.ui.closeModal(); try { g.saveAuto(); } catch { /* ignore */ } g.refreshInterior();
+          } },
           { label: 'Not today', action: () => g.ui.closeModal() },
         ] });
       },
