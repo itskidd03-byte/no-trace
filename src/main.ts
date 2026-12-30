@@ -20,6 +20,7 @@ import { installWalkerUnstick } from './game/walkerUnstick';
 import { installPersonSystem } from './game/personSystem';
 import { installPersonUi } from './game/personUi';
 import { installCheatCodes } from './game/cheatCodes';
+import { installCheatToggles } from './game/cheatToggles';
 import { installCheatCerts } from './game/cheatCerts';
 import { installMinimap } from './game/minimap';
 import { installAimHold } from './game/aimHold';
@@ -70,6 +71,7 @@ async function boot(): Promise<void> {
     installPersonSystem(game);
     installPersonUi(game);
     installCheatCodes(game);
+    installCheatToggles(game);
     installCheatCerts(game);
     installMinimap(game);
     installAimHold(game);
