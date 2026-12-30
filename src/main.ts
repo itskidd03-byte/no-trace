@@ -10,6 +10,8 @@ import './style.css';
 import { Game } from './game/game';
 import { preloadGlbModels } from './game/glbModels';
 import { preloadGlbVehicles } from './game/glbVehicles';
+import { preloadCarLibrary } from './game/carLibrary';
+import { installDealerCars } from './game/dealerCars';
 import { initPwa, mountInstallButton } from './game/pwa';
 import { mountUpdateButton } from './game/appUpdate';
 import { installPlayerModel } from './game/playerModel';
@@ -76,7 +78,7 @@ async function boot(): Promise<void> {
   if (!container) { showFatal('NO TRACE could not start: the game container is missing.'); return; }
   try {
     // Load GLB models first; a failed load falls back to the built-in models.
-    await Promise.all([preloadGlbModels(), preloadGlbVehicles()]);
+    await Promise.all([preloadGlbModels(), preloadGlbVehicles(), preloadCarLibrary()]);
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
     installPlayerModel(game);
@@ -102,6 +104,7 @@ async function boot(): Promise<void> {
     installNewStores(game);
     installClothingStores(game);
     installAutoDealers(game);
+    installDealerCars(game);
     installArmoryShops(game);
     installStoreMap(game);
     installBizStaff(game);
