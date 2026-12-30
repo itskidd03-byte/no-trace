@@ -1,2 +1,41 @@
-// Eastgate work module (placeholder, filled in by the next commit).
-export function installEastWork(_g: any): void { /* placeholder */ }
+// Eastgate work (installed by eastServices.ts): a staff desk in the Eastgate Workshop and the Eastgate Depot.
+import * as THREE from 'three';
+import * as DATA from './data';
+import { addCollider, boxMesh, std } from './worldkit';
+
+export const EAST_WORK: Record<string, { title: string; wage: number }> = {
+  eastgate_workshop: { title: 'Workshop Hand', wage: 80 },
+  eastgate_depot: { title: 'Warehouse Operative', wage: 86 },
+};
+
+export function installEastWork(g: any): void {
+  if (!g || !g.engine || g.__eastWorkInstalled) return; g.__eastWorkInstalled = true;
+  const addDesk = (rt: any, bid: string): void => {
+    if (g.state.jobs[bid] || g.state.businesses.some((b: any) => b.buildingId === bid)) return;
+    if (rt.interactables.some((it: any) => it.id === 'east_staff_desk')) return;
+    const bld = (DATA.BUILDING_BY_ID as any)[bid]; if (!bld) return;
+    const hw = rt.bounds.maxX, hd = rt.bounds.maxZ; let at: [number, number] | null = null;
+    for (const [x, z] of [[-3.2, hd * 0.45], [-5.2, 2.6], [0.6, 0.2], [-2.8, 2.6], [2.6, 0.4]] as [number, number][]) {
+      if (x < -hw + 1.0 || x > hw - 1.0 || z < -hd + 1.0 || z > hd - 2.4) continue;
+      if (rt.interactables.some((it: any) => it.pos && Math.hypot(it.pos.x - x, it.pos.z - z) < 1.4)) continue;
+      at = [x, z]; break;
+    }
+    if (!at) return;
+    const jd = EAST_WORK[bid]; const [x, z] = at;
+    const wood = std(0x6b5138, 0.85); const steel = std(0x3a3f45, 0.55, 0.45);
+    const desk = new THREE.Group(); desk.name = 'nt:staffDesk'; desk.position.set(x, 0, z); rt.root.add(desk);
+    desk.add(boxMesh(1.7, 0.08, 0.75, 0, 0.86, 0, wood)); desk.add(boxMesh(1.5, 0.82, 0.1, 0, 0.43, 0.3, steel));
+    desk.add(boxMesh(0.34, 0.04, 0.26, 0.45, 0.92, 0.02, std(0xe8e2d4, 0.7), false)); desk.add(boxMesh(0.06, 0.16, 0.06, 0.54, 1.0, 0.16, std(0x2c3238, 0.6), false));
+    addCollider(rt.colliders, x - 0.9, x + 0.9, z - 0.42, z + 0.38, { cam: false });
+    rt.interactables.push({ id: 'east_staff_desk', label: 'Staff desk: ' + jd.title, pos: new THREE.Vector3(x, 1.1, z + 0.9), radius: 2.4, action: () => { void bld; } });
+  };
+  let lastRt: any = null;
+  const tick = (): void => {
+    const rt = g.worldMode === 'interior' ? g.interior : null;
+    if (rt === lastRt) return; lastRt = rt; if (!rt) return;
+    try { if (rt.buildingId && EAST_WORK[rt.buildingId]) addDesk(rt, rt.buildingId); } catch (e) { console.warn('east work', e); }
+  };
+  const origUpdate = g.update.bind(g);
+  g.update = (dt: number): void => { origUpdate(dt); tick(); };
+  g.__eastWork = { work: EAST_WORK };
+}
