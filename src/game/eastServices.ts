@@ -1,13 +1,13 @@
 // Eastgate services: a clothing shop, an armory and a car dealership on Eastgate Row (z=-170, east of Northgate Row).
 // Runs at module load so the city builder, colliders, nav grid and map include them. Installed from main.ts,
-// which also adds the Eastgate Lofts cash machine (eastAtm.ts) and hiring managers (eastJobs.ts).
+// which also adds the Eastgate Lofts cash machine (eastAtm.ts) and hiring desks (eastWork.ts).
 import type { Game } from './game';
 import type { BuildingDef } from './types';
 import { BUILDING_BY_ID, CITY_BUILDINGS } from './data';
 import { NEW_STORES, type NewStoreDef } from './newStores';
 import { buildEastWorld } from './eastWorld';
 import { installEastAtm } from './eastAtm';
-import { installEastJobs } from './eastJobs';
+import { installEastWork } from './eastWork';
 
 const ROW_Z = -170;
 const mkSvc = (id: string, name: string, storeKind: NewStoreDef['storeKind'], interior: string, x: number, h: number, color: number, roofColor: number, blurb: string, signColor: string): NewStoreDef => ({
@@ -35,6 +35,6 @@ export function installEastServices(game: Game): void {
   if (g.__eastServicesInstalled) return; g.__eastServicesInstalled = true;
   try { if (g.cityWorld) buildEastWorld(g.cityWorld, EAST_SERVICES); } catch (e) { console.warn('east services build', e); }
   installEastAtm(g);
-  installEastJobs(g);
+  installEastWork(g);
   g.__eastServices = { buildings: EAST_SERVICES };
 }
