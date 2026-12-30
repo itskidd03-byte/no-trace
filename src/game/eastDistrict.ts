@@ -2,7 +2,8 @@
 // Runs at module load so the city builder, nav grid and map include the district. Installed from main.ts.
 import type { BuildingDef } from './types';
 import { BUILDING_BY_ID, CITY_BOUNDS, CITY_BUILDINGS } from './data';
-import { buildEastWorld, preDrawEastMap } from './eastWorld';
+import { buildEastWorld } from './eastWorld';
+import { drawEastMap } from './eastMap';
 
 type Extra = Partial<BuildingDef>;
 const mk = (id: string, name: string, kind: string, zone: BuildingDef['zone'], interior: string, x: number, z: number, d: number, h: number, color: number, roof: number, desc: string, extra: Extra = {}): BuildingDef => ({
@@ -37,10 +38,10 @@ export function installEastDistrict(game: any): void {
   const g = game as any; if (!g || !g.engine) return;
   if (g.__eastDistrictInstalled) return; g.__eastDistrictInstalled = true;
   try { if (g.cityWorld) buildEastWorld(g.cityWorld, EAST_BUILDINGS); } catch (e) { console.warn('east district build', e); }
-  // Draw the Eastgate ground and streets on the city map before the game draws buildings and labels over them.
+  // Draw Eastgate on the city map right after the game's own map pass (the old town has nothing east of x = 408).
   if (g.ui) {
     const origDraw = g.ui.drawMap.bind(g.ui);
-    g.ui.drawMap = (info: any): void => { try { preDrawEastMap(info); } catch (e) { console.warn('east map', e); } origDraw(info); };
+    g.ui.drawMap = (info: any): void => { origDraw(info); try { drawEastMap(info, g); } catch (e) { console.warn('east map', e); } };
   }
   g.__eastDistrict = { buildings: EAST_BUILDINGS, bounds: CITY_BOUNDS };
 }
