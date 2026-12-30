@@ -1,4 +1,4 @@
-// Latin subsets only: the interface is English, so the other font subsets are dead weight in the build.
+// Latin font subsets only: the interface is English.
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -38,6 +38,10 @@ import { installAtmWithdraw } from './game/atmWithdraw';
 import { installBusinessAtm } from './game/businessAtm';
 import { installEstateMap } from './game/estateMap';
 import { installNewStores } from './game/newStores';
+import { installEastServices } from './game/eastServices';
+import { installEastStreet } from './game/eastStreet';
+import { installHomeExterior } from './game/homeExterior';
+import { installDealerDisplay } from './game/dealerDisplay';
 import { installClothingStores } from './game/clothingStores';
 import { installAutoDealers } from './game/autoDealers';
 import { installArmoryShops } from './game/armoryShops';
@@ -71,8 +75,7 @@ async function boot(): Promise<void> {
   const container = document.getElementById('game-container');
   if (!container) { showFatal('NO TRACE could not start: the game container is missing.'); return; }
   try {
-    // Load the real GLB building, character, prop and vehicle models first. A failed load only falls back to the built-in models.
-    // Props start loading when their module is imported; vehicles start here and load in parallel with the rest.
+    // Load GLB models first; a failed load falls back to the built-in models.
     await Promise.all([preloadGlbModels(), preloadGlbVehicles()]);
     const game = new Game(container);
     (window as any).__NO_TRACE__ = game;
@@ -104,8 +107,12 @@ async function boot(): Promise<void> {
     installBizStaff(game);
     installBizGm(game);
     installEastDistrict(game);
+    installEastServices(game);
+    installEastStreet(game);
     installHomeLook(game);
+    installHomeExterior(game);
     installBizLook(game);
+    installDealerDisplay(game);
     installBankRob(game);
     installRobbery(game);
     installRobShops(game);
