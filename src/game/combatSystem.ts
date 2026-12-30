@@ -30,7 +30,7 @@ const NPC_PUNCHES = ['jab', 'cross', 'hook', 'hook', 'uppercut'];
 interface BodyRt {
   down: boolean; wasDown: boolean; known: boolean; drag: boolean;
   lastAtk: number; lastDrip: number; lx: number; lz: number; stance: boolean; limp: boolean; stain: number;
-  seen: Set<string>;
+  settle: number; seen: Set<string>;
 }
 
 export function installCombat(game: Game): void {
@@ -42,7 +42,7 @@ export function installCombat(game: Game): void {
   const bodies = new WeakMap<object, BodyRt>();
   const bodyOf = (rt: any): BodyRt => {
     let b = bodies.get(rt);
-    if (!b) { b = { down: false, wasDown: false, known: false, drag: false, lastAtk: 0, lastDrip: 0, lx: rt.x, lz: rt.z, stance: false, limp: false, stain: 0, seen: new Set() }; bodies.set(rt, b); }
+    if (!b) { b = { down: false, wasDown: false, known: false, drag: false, lastAtk: 0, lastDrip: 0, lx: rt.x, lz: rt.z, stance: false, limp: false, stain: 0, settle: 0, seen: new Set() }; bodies.set(rt, b); }
     return b;
   };
   const listFor = (): any[] => g.worldMode === 'prison' ? g.prisonNpcs : g.worldMode === 'city' ? g.cityNpcs : [];
@@ -179,14 +179,14 @@ export function installCombat(game: Game): void {
 
   const endDrag = (quiet = false): void => {
     if (!dragId) return;
-    const rt = g.npcRigById.get(dragId); if (rt) bodyOf(rt).drag = false;
+    const rt = g.npcRigById.get(dragId); if (rt) { const b = bodyOf(rt); b.drag = false; b.settle = 0.45; }
     dragId = '';
     if (!quiet) g.ui.toast('You let go of the body.', 'info');
   };
 
   const startDrag = (rt: any, n: any): void => {
     if (!g.playing || g.driving || g.ui.isModalOpen() || g.collapsing || g.cinematic || g.search || g.state.player.needs.stamina < 4) return;
-    dragId = rt.id; bodyOf(rt).drag = true;
+    dragId = rt.id; const bd = bodyOf(rt); bd.drag = true; bd.settle = 0;
     const by = n.bodyYaw ?? rt.yaw ?? 0;
     void by;
     SFX.sfxStagger();
@@ -276,6 +276,19 @@ export function installCombat(game: Game): void {
       // Always keep the lying pose on the layer once any one-shot reaction has finished.
       if (a && !a.transient && a.current !== 'death') a.play('death', { fade: 0.15, hold: true, start: 60 });
       if (b.drag) return; // the drag code places the body
+      // Settling: after a drag is released, the body eases into its rest spot instead of snapping.
+      if (b.settle > 0 && rt.rig) {
+        b.settle -= dt;
+        const rig = rt.rig; const bx = n.bodyX ?? rt.x, bz = n.bodyZ ?? rt.z, byaw = n.bodyYaw ?? rt.yaw ?? 0;
+        const k = 1 - Math.exp(-14 * dt);
+        const gx = rig.group.position.x, gz = rig.group.position.z;
+        const nx = gx + (bx - gx) * k, nz = gz + (bz - gz) * k, nyaw = angleLerp(rig.group.rotation.y, byaw, k);
+        rig.group.position.set(nx, 0, nz); rig.group.rotation.set(0, nyaw, 0);
+        rig.group.visible = rt.kind === 'prison' ? true : g.cityWorld.data.root.visible;
+        rt.x = nx; rt.z = nz; rt.yaw = nyaw; rt.path.length = 0;
+        return;
+      }
+      b.settle = 0;
       placeBody(rt, n);
       return;
     }
@@ -314,24 +327,50 @@ export function installCombat(game: Game): void {
   };
 
   // ── Per-frame: dragging ─────────────────────────────────────────────────
+  const BODY_R = 0.3;       // body collision radius against walls and furniture
+  const DRAG_MAX = 3.2;     // top speed the body is pulled at (m/s)
+  const DRAG_CHASE = 16;    // how fast the drawn body catches up with the pull spot
   const tickDrag = (dt: number, abs: number): void => {
     if (!dragId) return;
     const rt = g.npcRigById.get(dragId); const n = rt ? npcState(dragId) : null;
     const stillDown = !!n && (!n.alive || n.activity === 'down' || (n.boundUntil ?? 0) > abs);
     if (!rt || !n || !stillDown || g.driving || g.cinematic || g.search || g.collapsing) { endDrag(true); return; }
+    const cols = g.data.colliders;
     const yaw = g.charYaw; const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const tx = g.playerPos.x - fx * 1.02 - fz * 0.12, tz = g.playerPos.z - fz * 1.02 + fx * 0.12;
-    // The body cannot be pulled through walls: try the spot, then a short pull toward the player, else stay put.
-    if (!collides(g.data.colliders, tx, tz, 0.25, false)) { n.bodyX = tx; n.bodyZ = tz; }
-    else {
-      const bx = n.bodyX ?? rt.x, bz = n.bodyZ ?? rt.z; const dx = g.playerPos.x - bx, dz = g.playerPos.z - bz; const d = Math.hypot(dx, dz);
-      if (d > 1.25) { const s = Math.min(d - 1.15, 1.6 * dt); const nx = bx + (dx / d) * s, nz = bz + (dz / d) * s; if (!collides(g.data.colliders, nx, nz, 0.25, false)) { n.bodyX = nx; n.bodyZ = nz; } }
+    // Wall collision: the body moves toward the pull spot with a capped speed, slides along walls,
+    // and never crosses one. If it is wedged, it stays put and the player feels it at the end of the arm.
+    let bx = n.bodyX ?? rt.x, bz = n.bodyZ ?? rt.z;
+    const dx = tx - bx, dz = tz - bz; const dist = Math.hypot(dx, dz);
+    if (dist > 0.0005) {
+      const s = Math.min(dist, DRAG_MAX * dt); const ux = dx / dist, uz = dz / dist;
+      let nx = bx + ux * s, nz = bz + uz * s;
+      if (collides(cols, nx, nz, BODY_R, false)) {
+        const freeX = !collides(cols, bx + ux * s, bz, BODY_R, false);
+        const freeZ = !collides(cols, bx, bz + uz * s, BODY_R, false);
+        if (freeX && (!freeZ || Math.abs(ux) >= Math.abs(uz))) { nx = bx + ux * s; nz = bz; }
+        else if (freeZ) { nx = bx; nz = bz + uz * s; }
+        else { nx = bx; nz = bz; }
+      }
+      // If the body overlaps a wall already (spawned or pushed into it), push it out - but only by a
+      // short path that does not cross the wall to the other side.
+      if (collides(cols, nx, nz, BODY_R, false)) {
+        const res = resolveCircle(cols, nx, nz, BODY_R);
+        if (raycast2D(cols, bx, bz, res.x, res.z, 0.02) >= 0.999) { nx = res.x; nz = res.z; }
+      }
+      n.bodyX = nx; n.bodyZ = nz; bx = nx; bz = nz;
     }
     const b = bodyOf(rt);
     if (d2(g.playerPos.x - n.bodyX, g.playerPos.z - n.bodyZ) > 3.4) { endDrag(); return; }
     n.bodyYaw = angleLerp(n.bodyYaw ?? yaw, yaw, Math.min(1, dt * 6));
-    rt.rig.group.position.set(n.bodyX, 0, n.bodyZ); rt.rig.group.rotation.set(0, n.bodyYaw, 0);
-    rt.x = n.bodyX; rt.z = n.bodyZ; rt.yaw = n.bodyYaw; rt.path.length = 0;
+    // Settling: the drawn body eases toward the pull spot (a short lag when starting, a soft stop when stopping).
+    const rig = rt.rig; const k = 1 - Math.exp(-DRAG_CHASE * dt);
+    const gx = rig.group.position.x, gz = rig.group.position.z;
+    let rx = gx + (bx - gx) * k, rz = gz + (bz - gz) * k;
+    if (collides(cols, rx, rz, BODY_R * 0.6, false)) { rx = gx; rz = gz; } // do not slide the drawn mesh into a wall
+    const ryaw = angleLerp(rig.group.rotation.y, n.bodyYaw, Math.min(1, dt * 8));
+    rig.group.position.set(rx, 0, rz); rig.group.rotation.set(0, ryaw, 0);
+    rt.x = rx; rt.z = rz; rt.yaw = ryaw; rt.path.length = 0;
     rt.rig.group.visible = rt.kind === 'prison' ? true : g.cityWorld.data.root.visible;
     // Witnesses: people who can see the player with a body react, and guards act on it.
     witnessT -= dt;
@@ -442,5 +481,4 @@ export function installCombat(game: Game): void {
 
   // Debug handle for checks in the browser console.
   g.__combat = { state, bodies, fx, toggleDrag, endDrag, get dragId() { return dragId; }, get stance() { return playerStance; }, tick };
-  void resolveCircle;
 }
