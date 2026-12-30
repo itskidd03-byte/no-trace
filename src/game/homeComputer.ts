@@ -93,7 +93,8 @@ export function installHomeComputer(game: Game): void {
   // ── Games tab: the five tablet games, played on the home computer ───────
   const mountGame = (view: HTMLElement, id: string): void => {
     view.innerHTML = '';
-    const host = document.createElement('div'); host.className = 'nt-game-host'; view.appendChild(host);
+    // "tab-body" gives the games the tablet screen styles (cards, board colours, stake bar).
+    const host = document.createElement('div'); host.className = 'nt-game-host tab-body'; view.appendChild(host);
     const back = (): void => { showGames(view); };
     try {
       if (id === 'solitaire') mountSolitaire(host, back);
@@ -104,6 +105,9 @@ export function installHomeComputer(game: Game): void {
     } catch (e) {
       console.warn('home game', e); view.textContent = 'That game did not load.';
     }
+    // The games' back button returns to the game list here, not to the prison tablet.
+    const backBtn = host.querySelector('[data-back]');
+    if (backBtn) backBtn.textContent = '\u2039 Games';
   };
 
   const showGames = (view: HTMLElement): void => {
