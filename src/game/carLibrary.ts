@@ -49,9 +49,6 @@ export function preloadCarLibrary(): Promise<void> {
   return preload;
 }
 
-export function isCarModelReady(id: string): boolean { return protos.has(id); }
-export function loadedCarModels(): string[] { return CAR_MODELS.filter((m) => protos.has(m.id)).map((m) => m.id); }
-
 let beamGeo: THREE.BufferGeometry | null = null;
 function getBeamGeo(): THREE.BufferGeometry {
   if (beamGeo) return beamGeo;
