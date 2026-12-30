@@ -1,5 +1,5 @@
 // Robbery in conversations (installed once from main.ts, after robbery.ts and bankRob.ts).
-//  - Adds a "Rob <name>" choice to every person you talk to.
+//  - Adds a "Rob <name>" choice to every person you talk to, above "Step away".
 //  - The bank teller gets "Rob the bank" from bankRob.ts.
 //  - Street NPCs already have "Threaten them for money": that choice becomes the rob choice.
 // The police stop on the street gets no rob choice.
@@ -11,6 +11,15 @@ export function installRobDialogue(game: Game): void {
   if (g.__robDialogueInstalled) return;
   g.__robDialogueInstalled = true;
   const C = g.__robbery; if (!C) return;
+
+  // Put the choice before "Step away", so the way out stays the last line of the list.
+  const addChoice = (choices: any[], choice: any): void => {
+    let at = choices.length;
+    for (let i = choices.length - 1; i >= 0; i--) {
+      if (/^step away/i.test(String(choices[i]?.label ?? ''))) { at = i; break; }
+    }
+    choices.splice(at, 0, choice);
+  };
 
   const ui = g.ui;
   const origOpenDialogue = ui.openDialogue.bind(ui);
@@ -27,7 +36,7 @@ export function installRobDialogue(game: Game): void {
             ex.desc = 'Rob them at close range. They do not forget your face, and neither do the people around them.';
           } else {
             const special = g.__bankRob?.option?.(name, role) ?? null;
-            opts.choices.push(special ?? {
+            addChoice(opts.choices, special ?? {
               label: `Rob ${name}`,
               desc: `Take ${name}'s money by force${role ? ' (' + role + ')' : ''}. A weapon makes this go better.`,
               danger: true,
