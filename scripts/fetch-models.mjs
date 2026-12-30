@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'models');
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, 'scripts', 'models.json'), 'utf8'));
+// Extra CC0 car models (the dealer car list): a second, smaller manifest added to the same list.
+const CARS = JSON.parse(readFileSync(join(ROOT, 'scripts', 'cars.json'), 'utf8'));
+for (const [rel, spec] of Object.entries(CARS.files)) MANIFEST.files[rel] = [...spec, CARS.source];
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
@@ -25,11 +28,11 @@ function isGood(path, bytes, hash) {
 
 // rel = local path under public/models (for example 'characters/team_director_marta.glb').
 // spec = [path inside the source repository, bytes, sha256].
-async function fetchOne(rel, [src, bytes, hash]) {
+async function fetchOne(rel, [src, bytes, hash, base]) {
   const dest = join(OUT, rel);
   if (isGood(dest, bytes, hash)) return 'cached';
   const folder = rel.split('/')[0];
-  const url = MANIFEST.sources[folder] + src;
+  const url = (base || MANIFEST.sources[folder]) + src;
   // The raw GitHub host drops a connection now and then under parallel load: try each file up to 3 times.
   let lastErr;
   for (let attempt = 1; attempt <= 3; attempt++) {
